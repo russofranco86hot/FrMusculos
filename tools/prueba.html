@@ -1,0 +1,5 @@
+<body style="margin:0;background:#15171a"><canvas id=o></canvas><script type="module">
+import {Visor,cargarRecursos,POSE_MAPA} from '../www/js/figura.js';
+const r=await cargarRecursos();const v=new Visor(r,{preservar:true});o.width=1600;o.height=800;const c=o.getContext('2d');v.tam(400,800,1);
+const q={pecho:1,triceps:.6,delt_ant:.6,abdomen:.3,dorsal:1,gluteos:.6};
+[0,60,180].forEach((a,i)=>{v.estatico(q,{az:a});c.drawImage(v.can,i*400,0)});v.estatico({},{az:20});c.drawImage(v.can,1200,0);window.done=1</script>

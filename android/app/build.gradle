@@ -1,0 +1,24 @@
+plugins { id 'com.android.application' version '8.13.2' }
+
+// La web vive en ../../www y se copia como assets en cada compilación.
+def assetsWeb = layout.buildDirectory.dir('web')
+def copiarWeb = tasks.register('copiarWeb', Sync) { from '../../www'; into assetsWeb.map { it.dir('www') } }
+
+android {
+    namespace 'com.frmusculos.app'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.frmusculos.app'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    // Clave fija incluida en el repositorio para que cada versión se instale sobre la anterior sin perder datos.
+    // No sirve para publicar en Google Play: ahí hace falta una clave privada propia.
+    signingConfigs { fija { storeFile file('firma.jks'); storePassword 'frmusculos'; keyAlias 'frmusculos'; keyPassword 'frmusculos' } }
+    buildTypes { release { signingConfig signingConfigs.fija; minifyEnabled false } }
+    sourceSets { main { assets.srcDirs = [assetsWeb] } }
+}
+tasks.named('preBuild') { dependsOn copiarWeb }

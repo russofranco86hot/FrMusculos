@@ -1,0 +1,5 @@
+<body style="margin:0;background:#15171a"><canvas id=o></canvas><script type="module">
+import {Visor,cargarRecursos} from '../www/js/figura.js';import {ANIM} from '../www/js/poses.js';
+const q=new URLSearchParams(location.search);const ks=(q.get('k')||Object.keys(ANIM).slice(+q.get('a'),+q.get('b')).join()).split(',');const W=+(q.get('w')||240),H=W,N=+(q.get('c')||8);
+const v=new Visor(await cargarRecursos(),{preservar:true});v.tam(W,H,1);const n=ks.length*2;o.width=W*N;o.height=H*Math.ceil(n/N);const c=o.getContext('2d');c.font='13px sans-serif';
+ks.forEach((k,i)=>{const a=ANIM[k];v.ejercicio(a,{});if(q.get('az'))v.az=+q.get('az');const s=v.sec;const T=[0,a.seq?s.slice(0,Math.floor(s.length/2)).reduce((x,y)=>x+y[1],0):s[0][1]+.01];T.forEach((t,j)=>{v.cuadro(t);v.render();const p=i*2+j;const x=p%N*W,y=Math.floor(p/N)*H;c.drawImage(v.can,x,y);c.fillStyle='#fff';if(!j)c.fillText(k,x+4,y+14)})});window.done=1</script>
