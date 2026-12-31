@@ -106,3 +106,8 @@ label.c{display:block;margin-bottom:14px}label.c>span{display:block;margin-botto
 .tema.on{border-color:#fff}.tema img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 10%}
 .tema b{position:absolute;left:0;right:0;bottom:0;padding:26px 12px 10px;color:#fff;font-weight:600;background:linear-gradient(#0000,#000b)}.tema b small{display:block;color:#ffffffd9;font-weight:400}
 .tema .ic{position:absolute;right:10px;top:10px;color:#fff}
+
+/* intervalos y fotos */
+.reloj{min-height:56vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}.reloj b{font:700 132px/1 BarlowC,sans-serif;font-variant-numeric:tabular-nums}.reloj small{font-size:18px}.reloj h2{margin:6px 0 0;font-size:30px}
+.foto{margin:0;border-radius:16px;overflow:hidden;background:var(--s1)}.foto img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover}.foto figcaption{padding:10px 12px;font-weight:600}.foto small{display:block;font-weight:400}
+.fotos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px}.fotos img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:14px;margin-bottom:4px}

@@ -75,7 +75,9 @@ public class MainActivity extends Activity {
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (archivos != null) archivos.onReceiveValue(null);
                 archivos = cb;
-                return lanzar(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), ELEGIR);
+                String[] t = p.getAcceptTypes();
+                boolean foto = t != null && t.length > 0 && t[0].startsWith("image/");
+                return lanzar(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(foto ? "image/*" : "*/*"), ELEGIR);
             }
         });
         voz = new TextToSpeech(this, st -> {
