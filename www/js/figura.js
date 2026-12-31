@@ -35,22 +35,27 @@ const base = (d, h) => { // base ortonormal: dirección + eje
 };
 const qDe = (rest, pose) => new T.Quaternion().setFromRotationMatrix(pose.clone().multiply(rest.clone().transpose()));
 
-let recursos = null;
-export function cargarRecursos() {
-  recursos ??= (async () => {
-    const u = (f) => new URL('../model/' + f, import.meta.url).href;
-    const tex = (f) => new T.TextureLoader().loadAsync(u(f));
-    const [info, bin, ids, det] = await Promise.all([
-      fetch(u('body.json')).then((r) => r.json()),
-      fetch(u('body.bin')).then((r) => r.arrayBuffer()),
-      tex('regiones.png'), tex('detalle.png')]);
-    ids.magFilter = ids.minFilter = T.NearestFilter; ids.generateMipmaps = false;
-    det.anisotropy = 4;
-    const A = {}, tipo = { f4: Float32Array, i2: Int16Array, u2: Uint16Array, u1: Uint8Array };
-    for (const [k, [t, o, n]] of Object.entries(info.attrs)) A[k] = new tipo[t](bin, o, n);
-    return { info, A, ids, det };
+/** aspecto de cada figura: colores lineales de la ropa, luz de contorno y material de entrenamiento */
+const LOOK = {
+  m: { ropa: 'ropa_m.png', piel: [0.46, 0.27, 0.175], tela: [0.030, 0.036, 0.055], acento: [0.045, 0.13, 0.85], zapato: [0.03, 0.075, 0.42], detalle: [0.75, 0.77, 0.80], pie: 1, labio: [0.40, 0.17, 0.12], relieve: 1.5, surco: 0.5, borde: 0x4d7dff, mat: [0x2b5bff, 0x2f7bff, 0x24386e, 0x2c4a9e] },
+  f: { ropa: 'ropa_f.png', piel: [0.52, 0.30, 0.20], tela: [0.055, 0.026, 0.046], acento: [0.80, 0.075, 0.26], zapato: [0.66, 0.08, 0.24], detalle: [0.80, 0.77, 0.79], pie: 0.91, labio: [0.52, 0.13, 0.13], relieve: 1.0, surco: 0.64, borde: 0xff5fa8, mat: [0xff4d94, 0xff5a9e, 0x7a2850, 0xa8386f] },
+};
+let base3d = null; const porSexo = {};
+/** malla, texturas y esqueleto; las dos figuras comparten topología, músculos y poses */
+export function cargarRecursos(sexo = 'm') {
+  const u = (f) => new URL('../model/' + f, import.meta.url).href;
+  const tex = (f) => new T.TextureLoader().loadAsync(u(f)), bin = (f) => fetch(u(f)).then((r) => r.arrayBuffer());
+  const leer = (attrs, b, A = {}) => { const tipo = { f4: Float32Array, i2: Int16Array, u2: Uint16Array, u1: Uint8Array }; for (const [k, [t, o, n]] of Object.entries(attrs)) A[k] = new tipo[t](b, o, n); return A; };
+  base3d ??= (async () => {
+    const [info, b, ids, det] = await Promise.all([fetch(u('body.json')).then((r) => r.json()), bin('body.bin'), tex('regiones.png'), tex('detalle.png')]);
+    ids.magFilter = ids.minFilter = T.NearestFilter; ids.generateMipmaps = false; det.anisotropy = 4;
+    return { info, A: leer(info.attrs, b), ids, det };
   })();
-  return recursos;
+  return (porSexo[sexo] ??= (async () => {
+    const [B, ropa, f] = await Promise.all([base3d, tex(LOOK[sexo].ropa), sexo === 'f' ? bin('body_f.bin') : null]); ropa.anisotropy = 4;
+    const o = { ...B, ropa, sexo }; if (f) { o.info = { ...B.info, bones: B.info.bonesF }; o.A = leer(B.info.attrsF, f, { ...B.A }); }
+    return o;
+  })());
 }
 
 /* ---------- poses ---------- */
@@ -95,10 +100,51 @@ export function secuencia(an) {
   return out;
 }
 
+/* ---------- zapatillas ---------- */
+const PERFIL = { // a lo largo del pie izquierdo: borde interior, borde exterior y altura del empeine
+  u: [-0.073, -0.066, -0.045, -0.015, 0.02, 0.05, 0.075, 0.105, 0.14, 0.17, 0.193, 0.207, 0.213],
+  i: [0.004, -0.014, -0.028, -0.034, -0.033, -0.030, -0.029, -0.029, -0.027, -0.023, -0.013, 0.000, 0.012],
+  o: [0.014, 0.029, 0.041, 0.049, 0.060, 0.070, 0.077, 0.082, 0.081, 0.075, 0.063, 0.048, 0.034],
+  h: [0.066, 0.084, 0.094, 0.099, 0.101, 0.096, 0.083, 0.069, 0.060, 0.054, 0.047, 0.040, 0.032],
+};
+const interp = (X, Y, x) => { let k = 0; while (k < X.length - 2 && x > X[k + 1]) k++; const t = Math.max(0, Math.min(1, (x - X[k]) / (X[k + 1] - X[k]))); return Y[k] + (Y[k + 1] - Y[k]) * t; };
+function zapatilla(foot, toe, g, iF, iT, K) {
+  const e = K.pie, d = toe.clone().sub(foot).setY(0), lT = d.length(); d.normalize(); const lat = V(d.z, 0, -d.x).multiplyScalar(g);
+  const pos = [], col = [], id = [], pt = (u, l, y) => foot.clone().setY(0).addScaledVector(d, u * e).addScaledVector(lat, l * e).add(V(0, y * e, 0));
+  const pon = (v, c) => { pos.push(v.x, v.y, v.z); col.push(...c); return pos.length / 3 - 1; };
+  const tira = (a, b, n) => { for (let k = 0; k < n - 1; k++) id.push(a + k, a + k + 1, b + k, b + k, a + k + 1, b + k + 1); };
+  const U = Array.from({ length: 27 }, (_, k) => { const t = k / 26; return -0.073 + 0.286 * (0.5 - 0.5 * Math.cos(Math.PI * t)) * 0.55 + 0.286 * t * 0.45; });
+  // empeine
+  const nC = 19; let ant = -1;
+  for (const u of U) {
+    const a = interp(PERFIL.u, PERFIL.i, u), b = interp(PERFIL.u, PERFIL.o, u), h = interp(PERFIL.u, PERFIL.h, u), ini = pos.length / 3;
+    for (let k = 0; k < nC; k++) {
+      const q = (k / (nC - 1)) * Math.PI, c = Math.cos(q), n = Math.sin(q), l = (a + b) / 2 - ((b - a) / 2) * Math.sign(c) * Math.abs(c) ** 0.7, y = 0.02 + (h - 0.02) * n ** 0.62;
+const punta = u > 0.178 && y < 0.046, talon = u < -0.05 && y > 0.05;
+      pon(pt(u, l, y), talon ? K.detalle : punta ? K.zapato.map((x) => x * 0.6) : K.zapato);
+    }
+    if (ant >= 0) tira(ant, ini, nC); ant = ini;
+  }
+  // suela: contorno del pie en cuatro anillos
+  const cont = [...U.map((u) => [u, interp(PERFIL.u, PERFIL.o, u)]), ...[...U].reverse().map((u) => [u, interp(PERFIL.u, PERFIL.i, u)])], N = cont.length, cu = 0.07, cl = 0.024;
+  let prev = -1; const bl = [0.74, 0.75, 0.78], go = K.zapato;
+  for (const [y, f, c] of [[0, -0.003, go], [0.005, 0.003, go], [0.0052, 0.0032, bl], [0.024, 0.0045, bl], [0.029, 0.001, bl], [0.029, -0.012, bl]]) {
+    const ini = pos.length / 3; for (let k = 0; k <= N; k++) { const [u, l] = cont[k % N], du = u - cu, dl = l - cl, n = Math.hypot(du, dl); pon(pt(u + (du / n) * f, l + (dl / n) * f, y), c); }
+    if (prev >= 0) tira(prev, ini, N + 1); else { const c0 = pon(pt(cu, cl, 0), go); for (let k = 0; k < N; k++) id.push(c0, ini + k, ini + k + 1); } prev = ini;
+  }
+  const une = (geo, c) => { const n = pos.length / 3, q = geo.attributes.position; for (let k = 0; k < q.count; k++) pon(pt(q.getX(k), q.getY(k), q.getZ(k)), c); for (const x of geo.index.array) id.push(n + x); };
+  // cuello acolchado y cordones
+  const cue = new T.TorusGeometry(1, 0.2, 10, 30); { const q = cue.attributes.position; for (let k = 0; k < q.count; k++) q.setXYZ(k, q.getX(k) * 0.047 + 0.001, q.getY(k) * 0.034 + 0.006, 0.0985 + q.getZ(k) * 0.05 + q.getX(k) * -0.006); } une(cue, K.zapato.map((x) => x * 0.45));
+  for (const u of [0.056, 0.07, 0.084, 0.098]) { const h = interp(PERFIL.u, PERFIL.h, u); une(new T.TubeGeometry(new T.CatmullRomCurve3([V(u + 0.004, 0.002, h - 0.009), V(u, 0.014, h + 0.001), V(u, 0.032, h + 0.0005), V(u + 0.004, 0.047, h - 0.012)]), 10, 0.0032, 6), bl); }
+  const G = new T.BufferGeometry(), n = pos.length / 3, si = new Uint8Array(n * 4), sw = new Float32Array(n * 4);
+  for (let k = 0; k < n; k++) { const u = (pos[k * 3] - foot.x) * d.x + (pos[k * 3 + 2] - foot.z) * d.z, t = suave(Math.max(0, Math.min(1, (u - lT + 0.03) / 0.05))); si[k * 4] = iF; si[k * 4 + 1] = iT; sw[k * 4] = 1 - t; sw[k * 4 + 1] = t; }
+  G.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); G.setAttribute('color', new T.Float32BufferAttribute(col, 3)); G.setAttribute('skinIndex', new T.BufferAttribute(si, 4)); G.setAttribute('skinWeight', new T.BufferAttribute(sw, 4)); G.setIndex(id); G.computeVertexNormals(); return G;
+}
+
 /* ---------- figura ---------- */
 export class Figura {
   constructor(r) {
-    const { info, A } = r;
+    const { info, A } = r, K = LOOK[r.sexo || 'm'], col3 = (c) => ({ value: new T.Vector3(...c) }); this.sexo = r.sexo;
     this.info = info; this.i = {}; this.rest = [];
     info.bones.forEach(([n, , x, y, z], k) => { this.i[n] = k; this.rest.push(V(x, y, z)); });
     this.par = info.bones.map((b) => b[1]);
@@ -124,26 +170,28 @@ export class Figura {
 
     this.pal = new Uint8Array(64 * 4); this.palTex = new T.DataTexture(this.pal, 64, 1); this.palTex.needsUpdate = true;
     this.pulso = { value: 1 };
-    const mat = new T.MeshStandardMaterial({ roughness: 0.62, metalness: 0, bumpMap: r.det, bumpScale: 1.5 });
+    const mat = new T.MeshStandardMaterial({ roughness: 0.62, metalness: 0, bumpMap: r.det, bumpScale: K.relieve });
     mat.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { uIds: { value: r.ids }, uPal: { value: this.palTex }, uPulso: this.pulso });
+      Object.assign(s.uniforms, { uIds: { value: r.ids }, uPal: { value: this.palTex }, uPulso: this.pulso, uRopa: { value: r.ropa }, uPiel: col3(K.piel), uTela: col3(K.tela), uAcento: col3(K.acento), uLabio: col3(K.labio), uSurco: { value: K.surco } });
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', `#include <common>
-          uniform sampler2D uIds, uPal; uniform float uPulso;
+          uniform sampler2D uIds, uPal, uRopa; uniform float uPulso, uSurco; uniform vec3 uPiel, uTela, uAcento, uLabio; float brillo;
           vec4 reg(vec2 u){ vec4 c=texture2D(uPal, vec2((floor(texture2D(uIds,u).r*255.+.5)+.5)/64., .5)); return vec4(pow(c.rgb,vec3(2.2)),c.a); }`)
         .replace('#include <map_fragment>', `
           vec2 fx=dFdx(vBumpMapUv)*.33, fy=dFdy(vBumpMapUv)*.33; vec2 u0=vBumpMapUv;
           vec4 hl=(reg(u0)+reg(u0+fx+fy)+reg(u0+fx-fy)+reg(u0-fx+fy)+reg(u0-fx-fy))*.2;
-          vec3 dt=texture2D(bumpMap,u0).rgb;
-          vec3 piel=vec3(.46,.27,.175);
-          float pelo=step(.9,hl.b*step(hl.a,.02)*step(hl.r,.02));
-          piel=mix(piel,vec3(.022,.018,.016),pelo);
-          vec3 tela=vec3(.030,.036,.055);
-          vec3 c=mix(piel,tela,dt.b);
+          vec3 dt=texture2D(bumpMap,u0).rgb, rp=texture2D(uRopa,u0).rgb; rp=smoothstep(.25,.75,rp); if(rp.b>.5) discard;
+          float pelo=step(.9,hl.b*step(hl.a,.02)*step(hl.r,.02)), vestido=rp.r;
+          vec3 c=mix(uPiel,uLabio,dt.b*.75); c=mix(c,vec3(.035,.022,.016),dt.g);
+          float hebra=sin(vBumpMapUv.x*820.+sin(vBumpMapUv.y*240.)*1.5)*.5+.5;
+          c=mix(c,mix(vec3(.016,.012,.010),vec3(.040,.027,.020),hebra),pelo);
+          c=mix(c,uTela,rp.r); c=mix(c,uAcento,rp.r*rp.g);
           float on=hl.a*(.86+.14*uPulso);
           c=mix(c,hl.rgb,on);
-          c*=mix(.5,1.04,mix(dt.r,1.,max(pelo,dt.b*(1.-hl.a))));
+          c*=mix(uSurco,1.04,mix(dt.r,1.,max(pelo,vestido*(1.-hl.a*.8))));
+          brillo=mix(.60,.86,rp.r); brillo=mix(brillo,.44,pelo); brillo=mix(brillo,.42,dt.b);
           diffuseColor.rgb=c; float encendido=on*dt.r;`)
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=brillo;')
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=hl.rgb*encendido*.22*uPulso;');
     };
     this.obj = new T.Group();
@@ -151,11 +199,44 @@ export class Figura {
     this.bones.forEach((b) => this.obj.add(b));
     this.skel = new T.Skeleton(this.bones, this.rest.map((p) => new T.Matrix4().makeTranslation(-p.x, -p.y, -p.z)));
     this.meshes = [new T.SkinnedMesh(geo(0), mat), new T.SkinnedMesh(ge, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.2 }))];
+    const mz = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: T.DoubleSide });
+    for (const s of ['L', 'R']) this.meshes.push(new T.SkinnedMesh(zapatilla(this.rest[this.i['foot' + s]], this.rest[this.i['toe' + s]], s === 'L' ? 1 : -1, this.i['foot' + s], this.i['toe' + s], K), mz));
     for (const m of this.meshes) { m.bind(this.skel, new T.Matrix4()); m.frustumCulled = false; m.castShadow = true; this.obj.add(m); }
     this.meshes[0].receiveShadow = true;
     this.Q = this.rest.map(() => new T.Quaternion()); this.P = this.rest.map((p) => p.clone());
+    if (r.sexo === 'f') this._coleta(K);
     this._reposo();
     this.resaltar({});
+  }
+
+  /** coleta: tubo que cuelga por gravedad y rodea la cabeza */
+  _coleta(K) {
+    const N = 14, C = 12, g = new T.BufferGeometry(), id = [];
+    g.setAttribute('position', new T.BufferAttribute(new Float32Array((N + 1) * C * 3), 3));
+    for (let a = 0; a < N; a++) for (let b = 0; b < C; b++) { const p = a * C + b, q = a * C + ((b + 1) % C); id.push(p, q, p + C, q, q + C, p + C); }
+    g.setIndex(id);
+    const m = new T.Mesh(g, new T.MeshStandardMaterial({ color: 0x35281f, roughness: 0.42, side: T.DoubleSide })); m.castShadow = true; m.frustumCulled = false;
+    const goma = new T.Mesh(new T.TorusGeometry(0.0165, 0.0065, 10, 24), new T.MeshStandardMaterial({ color: new T.Color(...K.acento), roughness: 0.6 }));
+    this.obj.add(m, goma); this.cola = { N, C, m, goma };
+  }
+  _peinar() {
+    const { N, C, m, goma } = this.cola, k = this.i.head, q = this.Q[k], O = this.P[k];
+    const loc = (x, y, z) => V(x, y, z).applyQuaternion(q), cen = loc(0, 0.062, 0.018).add(O);
+    let p = loc(0, 0.093, -0.082).add(O), d = loc(0, 0.42, -1).normalize(); const atras = loc(0, 0, -1), piso = atras.y < -0.45 ? p.y - 0.022 : 0.03, w = V(0, -1, 0).addScaledVector(loc(0, 1, 0), 0.25).addScaledVector(loc(1, 0, 0), Math.max(0, atras.y) * 0.8).normalize(), rig = 0.24 + 0.2 * Math.max(0, atras.y);
+    goma.position.copy(p); goma.quaternion.setFromUnitVectors(V(0, 0, 1), d);
+    const pos = m.geometry.attributes.position, L = 0.25 / N; let lado = loc(1, 0, 0);
+    for (let a = 0; a <= N; a++) {
+      const t = a / N, R = 0.0125 + 0.021 * Math.sin(Math.min(1, t * 2.6) * Math.PI * 0.5) * (1 - t ** 2.4) - 0.009 * t;
+      lado.addScaledVector(d, -lado.dot(d)).normalize(); const e = d.clone().cross(lado);
+      for (let b = 0; b < C; b++) { const u = (b / C) * Math.PI * 2, f = R * (1 + 0.07 * Math.sin(b * 3 + a)), v = p.clone().addScaledVector(lado, Math.cos(u) * f).addScaledVector(e, Math.sin(u) * f * 0.8); pos.setXYZ(a * C + b, v.x, v.y, v.z); }
+      const n = d.clone().lerp(w, rig).normalize(), s = p.clone().addScaledVector(n, L), r = s.clone().sub(cen), min = 0.128;
+      if (r.length() < min) s.copy(cen).addScaledVector(r.normalize(), min);
+      const nu = r.copy(s).sub(this.P[this.i.neck]), ej = O.clone().sub(this.P[this.i.neck]).normalize(), al = nu.dot(ej); // nuca
+      if (al > -0.12 && al < 0.12) { const fu = nu.addScaledVector(ej, -al); if (fu.length() < 0.092) s.addScaledVector(fu.clone().normalize(), 0.092 - fu.length()); }
+      if (s.y < piso) s.y = piso;
+      d = s.clone().sub(p).normalize(); p = s;
+    }
+    pos.needsUpdate = true; m.geometry.computeVertexNormals();
   }
 
   _reposo() {
@@ -205,6 +286,7 @@ export class Figura {
     for (const s of ['L', 'R']) this._brazo(s, o[s], o, qc);
     for (const s of ['L', 'R']) this._pierna(s, s === 'L' ? o.fL : o.fR);
     this.bones.forEach((b, k) => { b.position.copy(P[k]); b.quaternion.copy(Q[k]); });
+    if (this.cola) this._peinar();
     return rest;
   }
 
@@ -417,11 +499,18 @@ export class Visor {
     this.sol.shadow.mapSize.set(1024, 1024); const c = this.sol.shadow.camera; c.left = c.bottom = -1.4; c.right = c.top = 1.4; c.near = 0.5; c.far = 9; this.sol.shadow.bias = -0.0006; this.sol.shadow.normalBias = 0.012; this.sol.shadow.radius = 4;
     this.rim = new T.DirectionalLight(0x4d7dff, 3.2); this.esc.add(this.sol, this.sol.target, this.rim, this.rim.target);
     this.suelo = new T.Mesh(new T.PlaneGeometry(14, 14), new T.ShadowMaterial({ opacity: 0.42 })); this.suelo.rotation.x = -Math.PI / 2; this.suelo.receiveShadow = true; this.esc.add(this.suelo);
-    this.fig = new Figura(r); this.esc.add(this.fig.obj);
+    this.vestir(r);
     this.eq = new T.Group(); this.esc.add(this.eq); this.mov = [];
     this.az = 35; this.elv = 10; this.zoom = 1; this.t = 0; this.vel = 1; this.pausa = false; this.centro = V(0, 0.9, 0); this.radio = 1; this.autogiro = 0;
     this._gestos();
     this._bucle = this._bucle.bind(this);
+  }
+
+  /** pone una figura (y los colores de su tema) */
+  vestir(r) {
+    if (this.fig) { this.esc.remove(this.fig.obj); this.fig.meshes.forEach((m) => { m.geometry.dispose(); m.material.dispose(); }); }
+    const K = LOOK[r.sexo || 'm']; this.fig = new Figura(r); this.esc.add(this.fig.obj); this.sexo = r.sexo || 'm'; this.rim.color.setHex(K.borde);
+    [M.azul, M.banda, M.mat, M.lona].forEach((m, i) => m.color.setHex(K.mat[i]));
   }
 
   /** an: {k:[poses], t, alt, seq, eq:[[tipo,opts]], az, elv} */
@@ -572,9 +661,11 @@ export class Visor {
 
 export const POSE_MAPA = { h: [0, 0.935, 0], f: { p: [0.13, 0.072, 0], r: [0, 14, 0] }, a: { p: [0.2, -0.47, 0.06], el: [0.25, 0, -1], pm: [-0.75, 0, 0.7], g: 0.25 } };
 
-let unico = null;
+let unico = null, sexoActual = 'm';
+export const ponerFigura = (s) => { sexoActual = s === 'f' ? 'f' : 'm'; };
 /** Visor compartido (un solo contexto WebGL en toda la app) */
 export async function visor() {
-  if (!unico) { const r = await cargarRecursos(); unico = new Visor(r); unico._img = r.ids.image; }
+  const s = sexoActual, r = await cargarRecursos(s);
+  if (!unico) { unico = new Visor(r); unico._img = r.ids.image; } else if (unico.sexo !== s && s === sexoActual) unico.vestir(r);
   return unico;
 }

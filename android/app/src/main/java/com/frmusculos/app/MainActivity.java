@@ -155,6 +155,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void copiar(String t) {
             runOnUiThread(() -> ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("FrMúsculos", t)));
         }
+        @JavascriptInterface public void tema(String color) {
+            int c;
+            try { c = android.graphics.Color.parseColor(color); } catch (IllegalArgumentException e) { return; }
+            runOnUiThread(() -> { ((View) web.getParent()).setBackgroundColor(c); web.setBackgroundColor(c); });
+        }
         @JavascriptInterface public void callar() { runOnUiThread(() -> { if (vozLista) voz.stop(); }); }
         @JavascriptInterface public void despierta(boolean si) {
             runOnUiThread(() -> { if (si) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); });

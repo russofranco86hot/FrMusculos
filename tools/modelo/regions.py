@@ -4,7 +4,7 @@ from PIL import Image
 from matplotlib.path import Path
 from build import *
 S=2048
-P,N,J,T=geom('m');uv=VT[out[:,1]]
+P,N,J,T=geom('m',False);uv=VT[out[:,1]]
 j=lambda n:J[idx[n]]
 def smooth(p,k=8):
     p=np.array(p,float);n=len(p);r=[]
@@ -147,13 +147,11 @@ mus=np.array([n not in('skin','hair','neck','knee') for n in names])[full]
 h=np.where(mus|(dist<.004),h,1-(1-h)*.6)
 # muscle fibre / bulge
 h=nd.gaussian_filter(h,3.5)
-shorts=(~isarm)&((y>.735)&(y<1.0+.0*x))&cov
-sf=shorts[ind[0],ind[1]]
 np.save('regions.npy',full)
 Image.fromarray(full).save('id.png')
 H=(np.clip(h,0,1)*255).astype(np.uint8)
 D=sys.argv[1] if len(sys.argv)>1 else '../lab'
-Image.fromarray(np.stack([H,H,(nd.gaussian_filter(sf.astype(np.float32),1)*255).astype(np.uint8)],-1)).resize((1024,1024),Image.LANCZOS).save(D+'/detalle.png',optimize=True)
+Image.fromarray(H).resize((1024,1024),Image.LANCZOS).save('../lab/relieve.png')
 Image.fromarray(full).save(D+'/regiones.png',optimize=True)
 json.dump(names,open('../lab/names.json','w'))
 import colorsys

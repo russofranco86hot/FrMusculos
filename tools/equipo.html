@@ -1,5 +1,5 @@
 <body style="margin:0;background:#15171a"><canvas id=o></canvas><script type="module">
 // hoja de contacto de los modelos de equipamiento
 import {Visor,cargarRecursos,EQUIPO_3D} from '../www/js/figura.js';
-const v=new Visor(await cargarRecursos(),{preservar:true}),W=240,N=8,k=EQUIPO_3D;v.tam(W,W,1);o.width=W*N;o.height=W*Math.ceil(k.length/N);const c=o.getContext('2d');c.fillStyle='#fff';
+const v=new Visor(await cargarRecursos(q.get('s')||'m'),{preservar:true}),W=240,N=8,k=EQUIPO_3D;v.tam(W,W,1);o.width=W*N;o.height=W*Math.ceil(k.length/N);const c=o.getContext('2d');c.fillStyle='#fff';
 k.forEach((id,i)=>{v.objeto(id);const x=i%N*W,y=Math.floor(i/N)*W;c.drawImage(v.can,x,y);c.fillText(id,x+4,y+14)});window.done=1</script>

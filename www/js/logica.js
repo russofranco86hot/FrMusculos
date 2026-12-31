@@ -5,7 +5,7 @@ import { RECETAS, REC, DIETAS, COMIDAS, lleva, macros } from './comidas.js';
 const CLAVE = 'frmusculos-1';
 const INICIAL = {
   v: 1, perfil: null, historial: [], pesos: [], cargas: {}, comidas: {}, agua: {}, extra: {}, compra: {}, desafios: {}, rutinas: [], favoritos: [],
-  ajustes: { voz: true, sonido: true, vibrar: true, avisos: true, cuenta: 5 }, plan: null, hoy: null,
+  ajustes: { voz: true, sonido: true, vibrar: true, avisos: true, cuenta: 5, tema: 'm' }, plan: null, hoy: null,
 };
 export let S = structuredClone(INICIAL);
 export function cargar() { try { const d = JSON.parse(localStorage.getItem(CLAVE)); if (d) S = adapta(d); } catch { /* sin almacenamiento */ } return S; }

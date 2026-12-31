@@ -1,0 +1,7 @@
+<body style="margin:0;background:#2a3350"><canvas id=o></canvas><script type="module">
+import {Visor,cargarRecursos,POSE_MAPA} from '../www/js/figura.js';
+const q=new URLSearchParams(location.search),sx=(q.get('s')||'m,f').split(','),W=480;
+o.width=W*4;o.height=W*2*sx.length/ (sx.length>1?1:1);const c=o.getContext('2d');let i=0;
+for(const s of sx){const v=new Visor(await cargarRecursos(s),{preservar:true,sexo:s});v.tam(W,W,1);
+for(const [az,y0,y1,m] of [[0,0,1.75,{}],[150,0,1.75,{}],[35,0.85,1.75,{pecho:1,abdomen:.6,biceps:.6}],[25,1.45,1.75,{}],[20,0,.95,{cuadriceps:1}],[60,0,.35,{}],[90,1.4,1.78,{}],[-150,.7,1.6,{gluteos:1,dorsal:.6}]]){v.estatico(m,{az,elv:4});v.caja.min.set(-.3,y0,-.1);v.caja.max.set(.3,y1,.1);v.caja.getCenter(v.centro);v.render();c.drawImage(v.can,i%4*W,Math.floor(i/4)*W);i++}}
+window.done=1</script>
