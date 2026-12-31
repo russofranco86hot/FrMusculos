@@ -152,6 +152,9 @@ public class MainActivity extends Activity {
             try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (PackageManager.NameNotFoundException e) { return ""; }
         }
         @JavascriptInterface public void hablar(String t) { runOnUiThread(() -> { if (vozLista) voz.speak(t, TextToSpeech.QUEUE_FLUSH, null, "f"); }); }
+        @JavascriptInterface public void copiar(String t) {
+            runOnUiThread(() -> ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("FrMúsculos", t)));
+        }
         @JavascriptInterface public void callar() { runOnUiThread(() -> { if (vozLista) voz.stop(); }); }
         @JavascriptInterface public void despierta(boolean si) {
             runOnUiThread(() -> { if (si) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); });
