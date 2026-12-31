@@ -3,9 +3,9 @@
 Aplicación de entrenamiento y alimentación, en español y sin conexión. Una figura 3D hace cada ejercicio y pinta los músculos que trabaja.
 
 - **Hoy**: plan semanal según objetivo, nivel, días y equipo, con la próxima sesión lista.
-- **Entrenar**: creador por lugar, tipo, zona, duración, dificultad y descanso; biblioteca de 87 ejercicios con músculos, pasos, errores, respiración y consejo; rutinas propias.
+- **Entrenar**: creador por lugar, tipo, zona, duración, dificultad y descanso; 33 elementos de equipamiento con imagen; biblioteca de 120 ejercicios con músculos, pasos, errores, respiración y consejo; rutinas propias.
 - **Sesión guiada**: demostración 3D, series, descansos, cargas sugeridas y voz.
-- **Comida**: calorías y macros, menú diario con recetas, dieta vegetariana o vegana, exclusiones, agua y lista de compras.
+- **Comida**: calorías y macros, menú diario con recetas, dieta vegetariana o vegana, exclusiones habituales o escritas por ti, agua y lista de compras.
 - **Desafíos** y logros.
 - **Perfil**: calendario, racha, récords, peso, resumen semanal y mapa de recuperación muscular.
 

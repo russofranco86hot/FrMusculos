@@ -2,8 +2,8 @@
 import { $, ic, esc, nativo, mil, VISTAS, ACC, pila, pintar, ir, reemplazar as cambiarVista, tab, hoja, cerrarHoja, confirmar, aviso, titulo, chips, barra, interruptor, hablar } from './nucleo.js';
 import * as L from './logica.js';
 import { S, guardar, iso, masDias, deIso } from './logica.js';
-import { EJ, POR_ID, EQUIPO, AREAS, posible } from './ejercicios.js';
-import { ING, DIETAS, EVITAR, cantidad, macros } from './comidas.js';
+import { EJ, POR_ID, EQUIPO, GIMNASIO, AREAS, posible } from './ejercicios.js';
+import { ING, DIETAS, EVITAR, RECETAS, COMIDAS, lleva, cantidad, macros } from './comidas.js';
 import { comenzar, continuar, enCurso } from './reproductor.js';
 import { MUSCULOS, visor } from './figura.js';
 
@@ -17,10 +17,23 @@ const nMin = (b) => Math.max(1, Math.round(L.duracion(b)));
 const META = { perder: ['Perder grasa', 'Déficit moderado y cardio', 'fuego'], tonificar: ['Tonificar', 'Definir manteniendo músculo', 'rayo'], ganar: ['Ganar músculo', 'Fuerza y superávit ligero', 'pesa'], salud: ['Estar en forma', 'Salud, energía y movilidad', 'corazon'] };
 const NIV = [['0', 'Principiante', 'Menos de 6 meses entrenando'], ['1', 'Intermedio', 'Entreno con cierta regularidad'], ['2', 'Avanzado', 'Más de 2 años constante']];
 
+/** equipamiento en cuadrícula, con la imagen de cada elemento */
+const losetas = (tengo, a, pre = '') => { const g = {}; for (const [k, e] of Object.entries(EQUIPO)) (g[e.g] ??= []).push(k); return Object.entries(g).map(([n, l]) => `<h2>${n}</h2><div class="equipos">${l.map((k) => { const on = tengo.includes(k); return `<button class="area ${on ? 'on' : ''}" data-a="${a}" data-v="${pre}${k}" role="checkbox" aria-checked="${on}"><div>${img('eq_' + k)}<i>${ic('ok')}</i></div>${EQUIPO[k].n}</button>`; }).join('')}</div>`).join(''); };
+/** tira con imagen y nombre del material que hace falta */
+const tiraEq = (l) => `<div class="tira">${l.map((q) => { const o = q.split('|'); return `<span>${o.map((x) => img('eq_' + x)).join('')}<b>${o.map((x) => EQUIPO[x].n).join(' o ')}</b></span>`; }).join('')}</div>`;
+/** alimentos a evitar: los habituales y los que escriba la persona */
+let escribe = false;
+const evitarUI = (p, a) => {
+  const m = p.evitarMas || [], abre = escribe || m.length, sin = COMIDAS.filter(([c]) => !L.recetasPara(c, p).length).map(([, n]) => n.toLowerCase());
+  return `<div class="chips">${chips(Object.entries(EVITAR).map(([k, v]) => ['evitar:' + k, v]), p.evitar.map((x) => 'evitar:' + x), a)}<button class="chip ${abre ? 'on' : ''}" data-a="evAbrir" aria-pressed="${!!abre}">${ic('lapiz')}Personalizado</button></div>
+  ${abre ? `<div class="t" style="margin-top:12px"><label for="evT"><h3>Escribe los alimentos que no quieres</h3><small>Puedes poner varios separados por comas</small></label><div class="f" style="margin-top:10px"><input class="x" type="text" id="evT" maxlength="120" placeholder="Berenjena, atún, cebolla" autocomplete="off" enterkeyhint="done"><button class="b p" style="min-height:50px" data-a="evMas">Añadir</button></div>${m.map((t, i) => { const n = RECETAS.filter((r) => lleva(r, t)).length; return `<div class="f" style="margin-top:12px"><span class="x"><b>${esc(t)}</b><br><small>${n ? `${n} receta${n > 1 ? 's' : ''} descartada${n > 1 ? 's' : ''}` : 'No aparece en ninguna receta'}</small></span><button class="redondo" data-a="evQuitar" data-i="${i}" aria-label="Quitar ${esc(t)}">${ic('cerrar')}</button></div>`; }).join('')}</div>` : ''}
+  ${sin.length ? `<div class="nota" style="margin-top:12px">${ic('alerta')}<span>Con estas restricciones no quedan recetas para: ${sin.join(', ')}. Quita alguna para completar el menú.</span></div>` : ''}`;
+};
+
 /* ================= bienvenida ================= */
 let N = null;
 VISTAS.bienvenida = (p) => {
-  N ??= { sexo: 'm', edad: 30, altura: 172, peso: 74, meta: 'tonificar', nivel: 0, dias: 3, min: 30, equipo: [], dieta: 'todo', evitar: [], nombre: '' };
+  N ??= { sexo: 'm', edad: 30, altura: 172, peso: 74, meta: 'tonificar', nivel: 0, dias: 3, min: 30, equipo: [], dieta: 'todo', evitar: [], evitarMas: [], nombre: '' };
   const n = p.n || 0, cab = (t, d) => `<div class="barra"><button class="redondo" data-a="bvAtras" aria-label="Atrás">${ic('atras')}</button><div class="x" style="flex:1">${barra(n, 5)}</div></div><h1 style="margin:8px 0 6px">${t}</h1><p class="sub" style="margin-bottom:18px;font-size:16px">${d}</p>`;
   const op = (a, v, act, t, d, i) => `<button class="op ${act ? 'on' : ''}" data-a="${a}" data-v="${v}" aria-pressed="${!!act}">${i ? ic(i, 'gr') : ''}<span class="x"><h3>${t}</h3>${d ? `<small>${d}</small>` : ''}</span></button>`;
   const sig = `<button class="b" data-a="bvSig">Continuar</button>`;
@@ -28,14 +41,14 @@ VISTAS.bienvenida = (p) => {
   if (n === 1) return { h: cab('¿Cuál es tu objetivo?', 'Ajusta los entrenamientos y las calorías.') + Object.entries(META).map(([k, [t, d, i]]) => op('bvPon', 'meta:' + k, N.meta === k, t, d, i)).join(''), pie: sig };
   if (n === 2) return { h: cab('Sobre ti', 'Sirve para calcular tus calorías y cargas. Se guarda solo en tu dispositivo.') + `<label class="c"><span>Nombre (opcional)</span><input type="text" id="q_nombre" maxlength="24" value="${esc(N.nombre)}" autocomplete="off"></label><label class="c"><span>Sexo biológico, para la fórmula de calorías</span></label><div class="chips" style="margin:-8px 0 16px">${chips([['sexo:m', 'Hombre'], ['sexo:f', 'Mujer']], 'sexo:' + N.sexo, 'bvPon')}</div><div class="g2"><label class="c"><span>Edad</span><input type="number" inputmode="numeric" id="q_edad" value="${N.edad}"></label><label class="c"><span>Altura (cm)</span><input type="number" inputmode="numeric" id="q_altura" value="${N.altura}"></label></div><label class="c"><span>Peso (kg)</span><input type="number" inputmode="decimal" step="0.1" id="q_peso" value="${N.peso}"></label>`, pie: sig };
   if (n === 3) return { h: cab('Tu nivel y tu tiempo', 'Puedes cambiarlo cuando quieras.') + NIV.map(([k, t, d]) => op('bvPon', 'nivel:' + k, N.nivel === +k, t, d)).join('') + `<h2>Días por semana</h2><div class="chips">${chips([2, 3, 4, 5, 6].map((x) => ['dias:' + x, x]), 'dias:' + N.dias, 'bvPon')}</div><h2>Minutos por sesión</h2><div class="chips">${chips([10, 15, 20, 30, 45, 60].map((x) => ['min:' + x, x]), 'min:' + N.min, 'bvPon')}</div>`, pie: sig };
-  if (n === 4) return { h: cab('¿Qué equipo tienes?', 'Si no tienes nada, sigue: hay más de 40 ejercicios sin equipo.') + `<div class="chips">${chips(Object.entries(EQUIPO).map(([k, e]) => ['equipo:' + k, e.n]), N.equipo.map((x) => 'equipo:' + x), 'bvPon')}</div><div class="chips" style="margin-top:22px"><button class="chip" data-a="bvGim">${ic('edificio')}Voy al gimnasio: tengo todo</button></div>`, pie: sig };
-  return { h: cab('Tu alimentación', 'Las recetas respetan lo que elijas aquí.') + Object.entries(DIETAS).map(([k, d]) => op('bvPon', 'dieta:' + k, N.dieta === k, d.n)).join('') + `<h2>Evitar</h2><div class="chips">${chips(Object.entries(EVITAR).map(([k, v]) => ['evitar:' + k, v]), N.evitar.map((x) => 'evitar:' + x), 'bvPon')}</div><p class="sub" style="margin-top:22px">FrMúsculos ofrece orientación general y no sustituye a un profesional de la salud. Si tienes una lesión, una enfermedad, una alergia grave o estás embarazada, consulta antes de empezar.</p>`, pie: `<button class="b" data-a="bvFin">Crear mi plan</button>` };
+  if (n === 4) return { h: cab('¿Qué equipo tienes?', 'Si no tienes nada, sigue: hay más de 40 ejercicios sin equipo.') + `<button class="chip ${GIMNASIO.every((k) => N.equipo.includes(k)) ? 'on' : ''}" data-a="bvGim">${ic('edificio')}Voy al gimnasio: tengo todo</button>` + losetas(N.equipo, 'bvPon', 'equipo:'), pie: sig };
+  return { h: cab('Tu alimentación', 'Las recetas respetan lo que elijas aquí.') + Object.entries(DIETAS).map(([k, d]) => op('bvPon', 'dieta:' + k, N.dieta === k, d.n)).join('') + `<h2>Evitar</h2>${evitarUI(N, 'bvPon')}<p class="sub" style="margin-top:22px">FrMúsculos ofrece orientación general y no sustituye a un profesional de la salud. Si tienes una lesión, una enfermedad, una alergia grave o estás embarazada, consulta antes de empezar.</p>`, pie: `<button class="b" data-a="bvFin">Crear mi plan</button>` };
 };
 const leerBv = () => { for (const k of ['nombre', 'edad', 'altura', 'peso']) { const e = $('#q_' + k); if (e) N[k] = k === 'nombre' ? e.value.trim() : parseFloat(e.value.replace(',', '.')); } };
 const valido = (o) => (!(o.edad >= 13 && o.edad <= 95) ? 'Escribe una edad entre 13 y 95' : !(o.altura >= 120 && o.altura <= 230) ? 'Escribe una altura entre 120 y 230 cm' : !(o.peso >= 30 && o.peso <= 300) ? 'Escribe un peso entre 30 y 300 kg' : '');
 Object.assign(ACC, {
   bvPon: (d) => { leerBv(); const [k, v] = d.v.split(':'); if (Array.isArray(N[k])) N[k] = N[k].includes(v) ? N[k].filter((x) => x !== v) : [...N[k], v]; else N[k] = ['nivel', 'dias', 'min'].includes(k) ? +v : v; pintar(); },
-  bvGim: () => { N.equipo = N.equipo.length === Object.keys(EQUIPO).length ? [] : Object.keys(EQUIPO); pintar(); },
+  bvGim: () => { N.equipo = GIMNASIO.every((k) => N.equipo.includes(k)) ? [] : [...new Set([...N.equipo, ...GIMNASIO])]; pintar(); },
   bvSig: () => { leerBv(); const p = pila.at(-1).p; if (p.n === 2) { const e = valido(N); if (e) return aviso(e); } p.n = (p.n || 0) + 1; pintar(false); $('.vista').scrollTop = 0; },
   bvAtras: () => { leerBv(); pila.at(-1).p.n--; pintar(false); },
   bvFin: () => { S.perfil = { ...N, semilla: Math.random().toString(36).slice(2, 7) }; S.pesos = [{ f: iso(), kg: N.peso }]; S.plan = { inicio: iso() }; S.cre = null; guardar(); N = null; tab('hoy'); aviso('Tu plan está listo'); },
@@ -67,8 +80,8 @@ Object.assign(ACC, {
 });
 
 /* ================= entrenar ================= */
-const cre = () => (S.cre ??= { lugar: S.perfil.equipo.length > 7 ? 'gim' : 'casa', tipo: 'fuerza', min: S.perfil.min, areas: ['completo'], dif: S.perfil.nivel, desc: null, cal: true, enf: true });
-const eqDe = (o) => (o.lugar === 'gim' ? Object.keys(EQUIPO) : S.perfil.equipo);
+const cre = () => (S.cre ??= { lugar: S.perfil.equipo.length > 15 ? 'gim' : 'casa', tipo: 'fuerza', min: S.perfil.min, areas: ['completo'], dif: S.perfil.nivel, desc: null, cal: true, enf: true });
+const eqDe = (o) => (o.lugar === 'gim' ? GIMNASIO : S.perfil.equipo);
 VISTAS.entrenar = () => {
   const o = cre(), eq = eqDe(o), nd = ['Fácil', 'Media', 'Difícil'];
   return { h: `<div class="barra"><h1>Entrenar</h1></div>
@@ -101,8 +114,8 @@ Object.assign(ACC, {
 
 /* ---------- equipo ---------- */
 VISTAS.equipo = () => {
-  const g = {}; for (const [k, e] of Object.entries(EQUIPO)) (g[e.g] ??= []).push([k, e]); const p = S.perfil.equipo;
-  return { h: titulo('Tu equipo') + `<p class="sub">Con lo que tienes puedes hacer ${EJ.filter((e) => posible(e, p)).length} de ${EJ.length} ejercicios.</p>` + Object.entries(g).map(([n, l]) => `<h2>${n}</h2><div class="t" style="padding:4px 16px">${l.map(([k, e], i) => `${i ? '<div class="sep"></div>' : ''}<button class="lej" data-a="eqPon" data-v="${k}" role="checkbox" aria-checked="${p.includes(k)}"><span class="x"><h3>${e.n}</h3><small>${EJ.filter((x) => x.eq.some((q) => q.split('|').includes(k))).length} ejercicios</small></span><span class="chk ${p.includes(k) ? 'on' : ''}" style="${p.includes(k) ? 'background:var(--az);border-color:var(--az);color:#fff' : ''}">${ic('ok')}</span></button>`).join('')}</div>`).join(''), pie: `<button class="b" data-a="atras">Listo</button>` };
+  const p = S.perfil.equipo;
+  return { h: titulo('Tu equipo') + `<p class="sub">Con lo que tienes puedes hacer ${EJ.filter((e) => posible(e, p)).length} de ${EJ.length} ejercicios.</p>${losetas(p, 'eqPon')}`, pie: `<button class="b" data-a="atras">Listo</button>` };
 };
 ACC.eqPon = (d) => { const p = S.perfil; p.equipo = p.equipo.includes(d.v) ? p.equipo.filter((x) => x !== d.v) : [...p.equipo, d.v]; S.hoy = null; guardar(); pintar(); };
 
@@ -113,7 +126,7 @@ VISTAS.sesion = (p) => {
   const g = ['cal', 'main', 'enf'].map((f) => { const l = s.b.map((x, i) => [x, i]).filter(([x]) => (x.fase || 'main') === f); return l.length || (ed && f === 'main') ? `<h2>${F[f]}</h2>${ed ? l.map(([x, i]) => fila(x, i)).join('') : `<div class="t" style="padding:6px 14px">${l.map(([x, i]) => fila(x, i)).join('')}</div>`}` : ''; }).join('');
   return { h: titulo(esc(s.n), `<button class="redondo" data-a="seEd" aria-label="${ed ? 'Terminar edición' : 'Editar'}">${ic(ed ? 'ok' : 'lapiz')}</button>`) + (ed ? '' : `<div class="g2" style="grid-template-columns:repeat(3,1fr);text-align:center;margin-bottom:14px">${[[nMin(s.b), 'minutos'], [L.kcalDe(s.b), 'kcal aprox.'], [s.b.length, 'ejercicios']].map(([a, b]) => `<div class="t"><b class="num" style="font-size:28px">${a}</b><br><small>${b}</small></div>`).join('')}</div>
   ${mt.length ? `<div class="t"><h3 style="margin-bottom:12px">Qué vas a trabajar</h3>${mt.slice(0, 6).map(([m, v]) => `<div class="mac"><div class="f"><span>${nomM(m)}</span></div>${barra(v, mx, v / mx > 0.7 ? 'var(--rojo)' : v / mx > 0.35 ? 'var(--nar)' : '#d9b04a')}</div>`).join('')}</div>` : ''}
-  ${eq.length ? `<div class="t"><h3 style="margin-bottom:4px">Equipo</h3><p class="sub">${eq.map((k) => EQUIPO[k].n).join(', ')}</p></div>` : ''}`) + g + (ed ? `<button class="b s" data-a="seAnadir">${ic('mas')}Añadir ejercicio</button>` : `<div class="g2" style="margin-top:6px">${p.otra ? `<button class="b s p" data-a="seOtra" style="width:100%">${ic('cambiar')}Otra opción</button>` : ''}<button class="b s p" data-a="seGuardar" style="width:100%">${ic('marcador')}Guardar rutina</button></div>`),
+  ${eq.length ? `<div class="t"><h3 style="margin-bottom:4px">Equipo</h3>${tiraEq(eq)}</div>` : ''}`) + g + (ed ? `<button class="b s" data-a="seAnadir">${ic('mas')}Añadir ejercicio</button>` : `<div class="g2" style="margin-top:6px">${p.otra ? `<button class="b s p" data-a="seOtra" style="width:100%">${ic('cambiar')}Otra opción</button>` : ''}<button class="b s p" data-a="seGuardar" style="width:100%">${ic('marcador')}Guardar rutina</button></div>`),
   pie: ed ? `<button class="b" data-a="seEd">Listo</button>` : `<button class="b" data-a="seIniciar">${ic('play')}Comenzar</button>` };
 };
 const ses = () => pila.at(-1).p; const tocar = () => { const p = ses(); if (p.s.plan != null && S.hoy) S.hoy.s = p.s; guardar(); pintar(); };
@@ -128,7 +141,7 @@ Object.assign(ACC, {
   seGuardar2: () => { const n = $('#nomR').value.trim() || 'Mi rutina', s = structuredClone(ses().s); delete s.plan; s.n = n; const i = S.rutinas.findIndex((r) => r.n === n); if (i >= 0) S.rutinas[i] = s; else S.rutinas.unshift(s); guardar(); cerrarHoja(); aviso('Rutina guardada en Entrenar'); },
   seIniciar: () => { const p = ses(); if (enCurso()) return confirmar('Hay una sesión sin terminar', 'Si empiezas esta, se descarta la anterior.', 'Empezar esta', () => { delete S.curso; comenzar(p.s, { desafio: p.desafio }); }); comenzar(p.s, { desafio: p.desafio }); },
 });
-const eqTot = () => (cre().lugar === 'gim' ? Object.keys(EQUIPO) : S.perfil.equipo);
+const eqTot = () => (cre().lugar === 'gim' ? GIMNASIO : S.perfil.equipo);
 
 /* ---------- biblioteca ---------- */
 const FB = { q: '', a: '', eq: '' };
@@ -148,6 +161,7 @@ VISTAS.ejercicio = ({ id }) => {
   return { h: `<div class="escena" id="e3"><button class="redondo a1" data-a="atras" aria-label="Volver">${ic('atras')}</button><button class="redondo a2" data-a="fav" data-v="${id}" aria-label="Favorito" aria-pressed="${fav}" style="${fav ? 'color:var(--nar)' : ''}">${ic('estrella')}</button><button class="redondo a4" data-a="vel3d" aria-label="Velocidad">${ic('velocidad')}</button><button class="redondo a3" data-a="giro3d" aria-label="Ver por el otro lado">${ic('girar')}</button><span class="pista">${ic('girar', 'ch')}Desliza para girar</span></div>
   <h1 style="margin:16px 0 6px">${e.n}</h1><div class="f" style="flex-wrap:wrap;gap:6px 16px;margin-bottom:16px"><span class="et">${ic(e.t === 'cardio' ? 'viento' : e.t === 'movilidad' ? 'hoja' : 'pesa')}${L.TIPOS[e.t]}</span><span class="et">${ic('velocidad')}${['Fácil', 'Media', 'Difícil'][e.niv - 1]}</span><span class="et">${ic('info')}${e.eq.length ? e.eq.map((q) => q.split('|').map((x) => EQUIPO[x].n).join(' o ')).join(' y ') : 'Sin equipo'}</span></div>
   <div class="t"><h3 style="margin-bottom:12px">${e.t === 'movilidad' ? 'Zonas que estira y moviliza' : 'Músculos que trabaja'}</h3>${gr(1, 'Principales')}${gr(0.6, 'Secundarios')}${gr(0.3, 'Estabilizadores')}</div>
+  ${e.eq.length ? `<div class="t"><h3>Qué necesitas</h3>${tiraEq(e.eq)}</div>` : ''}
   <h2>Cómo se hace</h2><ol class="pasos">${e.pasos.map((x) => `<li><span>${x}</span></li>`).join('')}</ol>
   <h2>Errores comunes</h2><ul class="lista">${e.err.map((x) => `<li style="--c:1"><span style="color:var(--rojo)">${ic('cerrar')}</span>${x}</li>`).join('')}</ul>
   <div class="t" style="margin-top:18px"><div class="f" style="align-items:flex-start">${ic('viento')}<p class="x"><b>Respiración</b><br>${e.resp}</p></div><div class="sep" style="margin:12px 0"></div><div class="f" style="align-items:flex-start">${ic('bombilla')}<p class="x"><b>Consejo</b><br>${e.tip}</p></div></div>
@@ -208,9 +222,17 @@ VISTAS.compra = () => {
   return { h: titulo('Lista de compras') + `<p class="sub">Del ${fecha(iso())} al ${fecha(masDias(iso(), 6))}, para una persona.</p>` + ['Carnes y pescados', 'Huevos y lácteos', 'Verduras', 'Frutas', 'Cereales y legumbres', 'Despensa'].filter((c) => g[c]).map((c) => `<h2>${c}</h2><div class="t" style="padding:4px 16px">${g[c].sort((a, b) => b[1] - a[1]).map(([k, v]) => { const on = S.compra.k.includes(k); return `<button class="lej" data-a="cComp" data-v="${k}" role="checkbox" aria-checked="${on}" style="${on ? 'opacity:.5' : ''}"><span class="chk ${on ? 'on' : ''}" style="width:30px;height:30px;border-radius:9px">${ic('ok', 'ch')}</span><span class="x" style="${on ? 'text-decoration:line-through' : ''}">${ING[k].n}</span><b style="font-weight:600">${fmt(k, v)}</b></button>`; }).join('')}</div>`).join('') };
 };
 ACC.cComp = (d) => { const k = S.compra.k; S.compra.k = k.includes(d.v) ? k.filter((x) => x !== d.v) : [...k, d.v]; guardar(); pintar(); };
-VISTAS.dieta = () => { const p = S.perfil, o = L.objetivos(); return titulo('Alimentación') + `<h2 style="margin-top:4px">Tipo de dieta</h2><div class="chips">${chips(Object.entries(DIETAS).map(([k, d]) => ['dieta:' + k, d.n]), 'dieta:' + p.dieta, 'diPon')}</div><h2>Evitar</h2><div class="chips">${chips(Object.entries(EVITAR).map(([k, v]) => ['evitar:' + k, v]), p.evitar.map((x) => 'evitar:' + x), 'diPon')}</div>
+VISTAS.dieta = () => { const p = S.perfil, o = L.objetivos(); return titulo('Alimentación') + `<h2 style="margin-top:4px">Tipo de dieta</h2><div class="chips">${chips(Object.entries(DIETAS).map(([k, d]) => ['dieta:' + k, d.n]), 'dieta:' + p.dieta, 'diPon')}</div><h2>Evitar</h2>${evitarUI(p, 'diPon')}
   <h2>Tu objetivo diario</h2><div class="t"><p style="margin-bottom:6px">Gastas unas <b>${mil(o.gasto)} kcal</b> al día y tu meta es <b>${mil(o.k)} kcal</b> para ${META[p.meta][0].toLowerCase()}.</p><p class="sub">Calculado con la fórmula de Mifflin‑St Jeor según tu peso, altura, edad, sexo y días de entrenamiento. Es una estimación: revisa tu peso cada dos semanas y ajusta.</p>${o.nota ? `<p style="margin-top:8px;color:var(--nar)">${o.nota}</p>` : ''}</div><p class="sub">Los filtros ayudan a elegir, pero revisa siempre las etiquetas si tienes una alergia o celiaquía.</p>`; };
-ACC.diPon = (d) => { const p = S.perfil, [k, v] = d.v.split(':'); if (k === 'dieta') p.dieta = v; else p.evitar = p.evitar.includes(v) ? p.evitar.filter((x) => x !== v) : [...p.evitar, v]; const h = iso(); for (const f in S.comidas) if (f >= h) { const c = S.comidas[f], ok = {}; for (const q in c) if (c[q].ok) ok[q] = c[q]; delete S.comidas[f]; if (Object.keys(ok).length) S.comidas[f] = { ...L.menu(f).reduce((a, x) => ({ ...a, [x.c]: { r: x.r.id, ok: 0 } }), {}), ...ok }; } guardar(); pintar(); };
+ACC.diPon = (d) => { const p = S.perfil, [k, v] = d.v.split(':'); if (k === 'dieta') p.dieta = v; else p.evitar = p.evitar.includes(v) ? p.evitar.filter((x) => x !== v) : [...p.evitar, v]; rehacerMenus(); };
+function rehacerMenus() { const h = iso(); for (const f in S.comidas) if (f >= h) { const c = S.comidas[f], ok = {}; for (const q in c) if (c[q].ok) ok[q] = c[q]; delete S.comidas[f]; if (Object.keys(ok).length) S.comidas[f] = { ...L.menu(f).reduce((a, x) => ({ ...a, [x.c]: { r: x.r.id, ok: 0 } }), {}), ...ok }; } guardar(); pintar(); }
+const conEvitar = () => N || S.perfil, trasEvitar = () => { if (N) pintar(); else rehacerMenus(); };
+Object.assign(ACC, {
+  evAbrir: () => { if (N) leerBv(); escribe = !escribe; pintar(); if (escribe) $('#evT')?.focus(); },
+  evMas: () => { const p = conEvitar(), l = $('#evT').value.split(/[,;\n]/).map((x) => x.trim().slice(0, 40)).filter((x) => x.length > 1); if (!l.length) return aviso('Escribe al menos un alimento'); p.evitarMas ??= []; for (const x of l) if (p.evitarMas.length < 30 && !p.evitarMas.some((y) => sinT(y) === sinT(x))) p.evitarMas.push(x[0].toUpperCase() + x.slice(1)); escribe = true; trasEvitar(); },
+  evQuitar: (d) => { conEvitar().evitarMas.splice(d.i, 1); trasEvitar(); },
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'evT') { e.preventDefault(); ACC.evMas(); } });
 
 /* ================= desafíos ================= */
 function tarjDes(k) { const d = L.DESAFIOS[k], q = S.desafios[k], n = q?.d.length || 0, hoy = q?.d.includes(iso()); return `<button class="des ${d.col}" data-a="ir" data-v="desafio" data-p='{"id":"${k}"}'><div class="x"><h3>${d.n}</h3><p>${q ? (n >= d.dias ? 'Completado' : hoy ? 'Hecho por hoy' : `Día ${n + 1}: ${d.meta(n)}`) : d.d}</p><p style="margin:12px 0 6px;font-weight:600">${n} de ${d.dias} días</p><div class="prog" style="background:#0004"><i style="width:${(100 * n) / d.dias}%;background:#fff"></i></div></div>${d.img ? img(d.img) : ic('agua', 'gota')}</button>`; }

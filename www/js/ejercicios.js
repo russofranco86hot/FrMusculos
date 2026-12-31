@@ -2,11 +2,15 @@
 import { ANIM } from './poses.js';
 
 export const EQUIPO = {
-  mancuernas: { n: 'Mancuernas', g: 'Pesas sueltas' }, pesa_rusa: { n: 'Pesa rusa', g: 'Pesas sueltas' }, barra: { n: 'Barra con discos', g: 'Pesas sueltas' },
-  banco: { n: 'Banco plano', g: 'Bancos y apoyos' }, silla: { n: 'Silla firme', g: 'Bancos y apoyos' }, escalon: { n: 'Escalón o cajón', g: 'Bancos y apoyos' },
-  barra_fija: { n: 'Barra de dominadas', g: 'Barras y poleas' }, polea: { n: 'Máquina de polea', g: 'Barras y poleas' },
-  banda: { n: 'Banda elástica', g: 'Accesorios' }, cuerda: { n: 'Cuerda de saltar', g: 'Accesorios' },
+  mancuernas: { n: 'Mancuernas', g: 'Pesas y lastre' }, pesa_rusa: { n: 'Pesa rusa', g: 'Pesas y lastre' }, barra: { n: 'Barra con discos', g: 'Pesas y lastre' }, barra_z: { n: 'Barra Z', g: 'Pesas y lastre' }, disco: { n: 'Disco suelto', g: 'Pesas y lastre' }, balon: { n: 'Balón medicinal', g: 'Pesas y lastre' }, tobilleras: { n: 'Tobilleras con peso', g: 'Pesas y lastre' }, chaleco: { n: 'Chaleco con peso', g: 'Pesas y lastre' },
+  banco: { n: 'Banco plano', g: 'Bancos y apoyos' }, banco_incl: { n: 'Banco inclinable', g: 'Bancos y apoyos' }, silla: { n: 'Silla firme', g: 'Bancos y apoyos' }, escalon: { n: 'Escalón o cajón', g: 'Bancos y apoyos' }, paralelas: { n: 'Paralelas', g: 'Bancos y apoyos' },
+  barra_fija: { n: 'Barra de dominadas', g: 'Barras y máquinas' }, trx: { n: 'Correas de suspensión', g: 'Barras y máquinas' }, polea: { n: 'Máquina de polea', g: 'Barras y máquinas' }, prensa: { n: 'Prensa de piernas', g: 'Barras y máquinas' }, extensora: { n: 'Extensión de piernas', g: 'Barras y máquinas' }, femoral: { n: 'Curl femoral', g: 'Barras y máquinas' }, contractora: { n: 'Contractora de pecho', g: 'Barras y máquinas' },
+  cuerda: { n: 'Cuerda de saltar', g: 'Cardio' }, cinta: { n: 'Cinta de correr', g: 'Cardio' }, bici: { n: 'Bicicleta estática', g: 'Cardio' }, eliptica: { n: 'Elíptica', g: 'Cardio' }, remo_erg: { n: 'Máquina de remo', g: 'Cardio' },
+  banda: { n: 'Banda elástica', g: 'Accesorios' }, minibanda: { n: 'Minibandas', g: 'Accesorios' }, fitball: { n: 'Pelota de pilates', g: 'Accesorios' }, rueda: { n: 'Rueda abdominal', g: 'Accesorios' }, rodillo: { n: 'Rodillo de espuma', g: 'Accesorios' },
+  botellas: { n: 'Botellas de agua', g: 'Cosas de casa' }, mochila: { n: 'Mochila cargada', g: 'Cosas de casa' }, toalla: { n: 'Toalla', g: 'Cosas de casa' },
 };
+/** lo que se da por hecho en un gimnasio */
+export const GIMNASIO = Object.keys(EQUIPO).filter((k) => EQUIPO[k].g !== 'Cosas de casa');
 
 const L = [];
 /** t: tipo · eq: equipo · niv: 1-3 · m: músculos · r: [fácil, media, difícil] · s: por segundos · u: por lado · met: intensidad */
@@ -135,22 +139,22 @@ E('boxeo', 'Boxeo al aire', { t: 'cardio', met: 7, s: 1, r: [30, 45, 60], m: { d
   ['Bloquear el codo al final del golpe.', 'Bajar la otra mano.'], 'Exhala corto en cada golpe.', 'Suma sentadillas cada diez golpes para subir la intensidad.');
 
 /* ---------- mancuernas ---------- */
-E('curl_biceps', 'Curl de bíceps', { met: 3.5, eq: ['mancuernas'], r: [10, 12, 12], kg: 0.08, m: { biceps: 1, antebrazo: 0.6 } },
+E('curl_biceps', 'Curl de bíceps', { met: 3.5, eq: ['mancuernas|botellas'], r: [10, 12, 12], kg: 0.08, m: { biceps: 1, antebrazo: 0.6 } },
   ['De pie, con las mancuernas a los lados y las palmas al frente.', 'Dobla los codos sin moverlos del costado.', 'Sube hasta la altura de los hombros y aprieta.', 'Baja lento hasta estirar casi por completo.'],
   ['Balancear el cuerpo.', 'Adelantar los codos.'], 'Exhala al subir, inhala al bajar.', 'Baja en tres segundos: ahí está buena parte del estímulo.');
-E('curl_martillo', 'Curl martillo', { met: 3.5, eq: ['mancuernas'], r: [10, 12, 12], kg: 0.09, m: { biceps: 1, antebrazo: 1 } },
+E('curl_martillo', 'Curl martillo', { met: 3.5, eq: ['mancuernas|botellas'], r: [10, 12, 12], kg: 0.09, m: { biceps: 1, antebrazo: 1 } },
   ['De pie, sujeta las mancuernas con las palmas enfrentadas.', 'Sube sin girar las muñecas.', 'Aprieta arriba un instante.', 'Baja con control.'],
   ['Usar impulso con la espalda.', 'Separar los codos del cuerpo.'], 'Exhala al subir, inhala al bajar.', 'Da grosor al brazo y refuerza el antebrazo.');
-E('press_hombro', 'Press de hombros con mancuernas', { met: 4.5, eq: ['mancuernas'], r: [8, 10, 12], kg: 0.11, m: { delt_ant: 1, delt_lat: 1, triceps: 0.6, trapecio: 0.3 } },
+E('press_hombro', 'Press de hombros con mancuernas', { met: 4.5, eq: ['mancuernas|botellas'], r: [8, 10, 12], kg: 0.11, m: { delt_ant: 1, delt_lat: 1, triceps: 0.6, trapecio: 0.3 } },
   ['De pie, coloca las mancuernas a la altura de las orejas con las palmas al frente.', 'Aprieta abdomen y glúteos.', 'Empuja hacia arriba hasta casi estirar los codos.', 'Baja despacio a la posición inicial.'],
   ['Arquear la espalda baja.', 'Chocar las mancuernas arriba.'], 'Exhala al empujar, inhala al bajar.', 'Si se te arquea la espalda, hazlo sentado.');
-E('elevacion_lateral', 'Elevación lateral', { met: 3.5, eq: ['mancuernas'], r: [10, 12, 15], kg: 0.05, m: { delt_lat: 1, trapecio: 0.3, delt_ant: 0.3 } },
+E('elevacion_lateral', 'Elevación lateral', { met: 3.5, eq: ['mancuernas|botellas'], r: [10, 12, 15], kg: 0.05, m: { delt_lat: 1, trapecio: 0.3, delt_ant: 0.3 } },
   ['De pie, con las mancuernas a los lados y los codos un poco doblados.', 'Eleva los brazos hacia los lados hasta la altura de los hombros.', 'Lidera el movimiento con los codos.', 'Baja despacio.'],
   ['Subir los hombros hacia las orejas.', 'Usar demasiado peso y balancearte.'], 'Exhala al subir, inhala al bajar.', 'Imagina que sirves agua de dos jarras.');
-E('elevacion_frontal', 'Elevación frontal', { met: 3.5, eq: ['mancuernas'], r: [8, 10, 12], u: 1, kg: 0.05, m: { delt_ant: 1, delt_lat: 0.3, pecho: 0.3 } },
+E('elevacion_frontal', 'Elevación frontal', { met: 3.5, eq: ['mancuernas|botellas'], r: [8, 10, 12], u: 1, kg: 0.05, m: { delt_ant: 1, delt_lat: 0.3, pecho: 0.3 } },
   ['De pie, con las mancuernas delante de los muslos.', 'Sube un brazo al frente hasta la altura del hombro.', 'Aguanta un instante.', 'Baja lento y alterna.'],
   ['Inclinar el tronco atrás.', 'Subir por encima del hombro con impulso.'], 'Exhala al subir, inhala al bajar.', 'Si ya haces mucho press, con dos series basta.');
-E('pajaros', 'Pájaros (hombro posterior)', { niv: 2, met: 3.5, eq: ['mancuernas'], r: [10, 12, 15], kg: 0.04, m: { delt_post: 1, espalda_alta: 1, trapecio: 0.6 } },
+E('pajaros', 'Pájaros (hombro posterior)', { niv: 2, met: 3.5, eq: ['mancuernas|botellas'], r: [10, 12, 15], kg: 0.04, m: { delt_post: 1, espalda_alta: 1, trapecio: 0.6 } },
   ['Inclina el torso con la espalda recta y las rodillas flexionadas.', 'Deja colgar las mancuernas con los codos algo doblados.', 'Abre los brazos en cruz juntando las escápulas.', 'Vuelve despacio.'],
   ['Levantar el torso al abrir.', 'Tirar con impulso.'], 'Exhala al abrir, inhala al cerrar.', 'Usa poco peso: es un músculo pequeño y muy agradecido.');
 E('remo_mancuerna', 'Remo con mancuerna a una mano', { met: 4.5, eq: ['mancuernas', 'banco'], r: [8, 10, 12], u: 1, kg: 0.17, m: { dorsal: 1, espalda_alta: 0.6, biceps: 0.6, delt_post: 0.6, antebrazo: 0.3 } },
@@ -168,7 +172,7 @@ E('aperturas', 'Aperturas con mancuernas', { niv: 2, met: 4, eq: ['mancuernas', 
 E('extension_triceps', 'Extensión de tríceps sobre la cabeza', { met: 3.5, eq: ['mancuernas'], r: [10, 12, 15], kg: 0.12, m: { triceps: 1, abdomen: 0.3 } },
   ['Sujeta una mancuerna con las dos manos por encima de la cabeza.', 'Mantén los codos cerca de las orejas.', 'Baja la mancuerna detrás de la nuca doblando los codos.', 'Estira los brazos y aprieta el tríceps.'],
   ['Abrir los codos.', 'Arquear la espalda.'], 'Inhala al bajar, exhala al estirar.', 'Trabaja la porción larga, la que más volumen da al brazo.');
-E('patada_triceps', 'Patada de tríceps', { met: 3.5, eq: ['mancuernas'], r: [10, 12, 15], kg: 0.05, m: { triceps: 1, delt_post: 0.3, lumbar: 0.3 } },
+E('patada_triceps', 'Patada de tríceps', { met: 3.5, eq: ['mancuernas|botellas'], r: [10, 12, 15], kg: 0.05, m: { triceps: 1, delt_post: 0.3, lumbar: 0.3 } },
   ['Inclina el torso con la espalda recta.', 'Pega los codos al cuerpo a la altura de la espalda.', 'Estira los brazos hacia atrás sin mover los codos.', 'Aprieta un segundo y vuelve.'],
   ['Bajar los codos al estirar.', 'Balancear la mancuerna.'], 'Exhala al estirar, inhala al volver.', 'Poco peso y mucha pausa arriba.');
 E('sentadilla_goblet', 'Sentadilla copa', { met: 5.5, eq: ['mancuernas|pesa_rusa'], r: [8, 12, 15], kg: 0.22, m: { cuadriceps: 1, gluteos: 1, abdomen: 0.6, aductores: 0.6, biceps: 0.3 } },
@@ -280,6 +284,74 @@ E('estir_triceps', 'Estiramiento de tríceps', mov({ met: 2, m: { triceps: 1, do
   ['Lleva un brazo por encima de la cabeza y dobla el codo.', 'Sujeta el codo con la otra mano.', 'Tira con suavidad hacia el centro.', 'Aguanta y cambia de brazo.'], ['Bajar la cabeza.'], 'Respira lento.', 'Mantén las costillas abajo.');
 E('flexion_tronco', 'Flexión de tronco de pie', mov({ met: 2, m: { isquios: 1, lumbar: 0.6, gemelos: 0.6 } }),
   ['De pie, afloja un poco las rodillas.', 'Baja vértebra a vértebra hacia el suelo.', 'Deja colgar cabeza y brazos.', 'Sube despacio.'], ['Bloquear las rodillas.', 'Subir de golpe.'], 'Exhala al bajar, inhala al subir.', 'No hace falta tocar el suelo.');
+
+/* ---------- material añadido ---------- */
+E('press_inclinado', 'Press inclinado con mancuernas', { niv: 2, eq: ['mancuernas', 'banco_incl'], kg: 0.15, r: [12, 10, 10], m: { pecho: 1, delt_ant: 1, triceps: 0.6 } },
+  ['Ajusta el respaldo a unos 30° y siéntate con los pies firmes.', 'Lleva las mancuernas a los lados del pecho con los codos a 45°.', 'Empuja hacia arriba hasta casi estirar los codos.', 'Baja despacio hasta notar el pecho estirado.'], ['Poner el respaldo muy vertical: trabaja más el hombro que el pecho.', 'Despegar la zona lumbar en exceso.'], 'Inhala al bajar, exhala al empujar.', 'Junta las escápulas antes de la primera repetición.');
+E('curl_inclinado', 'Curl inclinado con mancuernas', { niv: 2, met: 4, eq: ['mancuernas', 'banco_incl'], kg: 0.08, r: [12, 12, 10], m: { biceps: 1, antebrazo: 0.6 } },
+  ['Siéntate con el respaldo a unos 45° y deja colgar los brazos.', 'Mantén los codos quietos, por detrás del torso.', 'Dobla los codos y sube las mancuernas.', 'Baja del todo sin prisa.'], ['Adelantar los codos al subir.', 'Recortar la bajada.'], 'Exhala al subir, inhala al bajar.', 'Usa menos peso que en el curl de pie: aquí el bíceps trabaja más estirado.');
+E('press_frances', 'Press francés', { niv: 2, met: 4, eq: ['barra_z|barra', 'banco'], kg: 0.2, r: [12, 10, 10], m: { triceps: 1, antebrazo: 0.3 } },
+  ['Túmbate en el banco con la barra sobre el pecho y los brazos estirados.', 'Inclina los brazos un poco hacia la cabeza.', 'Dobla solo los codos hasta llevar la barra cerca de la frente.', 'Estira los codos sin mover los hombros.'], ['Abrir los codos hacia fuera.', 'Convertirlo en un press moviendo los hombros.'], 'Inhala al bajar, exhala al estirar.', 'Si te molestan los codos, baja la barra por detrás de la cabeza.');
+E('curl_z', 'Curl con barra Z', { met: 4, eq: ['barra_z'], kg: 0.22, r: [12, 10, 10], m: { biceps: 1, antebrazo: 0.6 } },
+  ['Sujeta la barra por las zonas inclinadas, con las palmas hacia arriba.', 'Pega los codos a los costados.', 'Sube la barra hasta la altura del pecho.', 'Baja controlando hasta casi estirar los brazos.'], ['Balancear la espalda.', 'Adelantar los codos.'], 'Exhala al subir, inhala al bajar.', 'El agarre inclinado es más cómodo para las muñecas que la barra recta.');
+E('elevacion_disco', 'Elevación frontal con disco', { met: 4, eq: ['disco'], kg: 0.1, r: [12, 12, 12], m: { delt_ant: 1, delt_lat: 0.3, trapecio: 0.3, abdomen: 0.3 } },
+  ['De pie, sujeta el disco por los lados con las dos manos.', 'Aprieta el abdomen y afloja un poco los codos.', 'Sube el disco al frente hasta la altura de los hombros.', 'Bájalo despacio.'], ['Impulsarte con la espalda.', 'Encoger los hombros.'], 'Exhala al subir, inhala al bajar.', 'Haz una pausa de un segundo arriba.');
+E('giro_disco', 'Giro ruso con peso', { niv: 2, eq: ['disco|balon'], kg: 0.07, r: [16, 20, 30], m: { oblicuos: 1, abdomen: 0.6 } },
+  ['Siéntate con las rodillas dobladas y el torso inclinado atrás.', 'Sujeta el peso delante del pecho.', 'Gira el torso y lleva el peso junto a una cadera.', 'Pasa al otro lado sin parar en el centro.'], ['Mover solo los brazos.', 'Redondear la espalda.'], 'Exhala en cada giro.', 'Apoya los talones; levántalos cuando lo domines.');
+E('balon_slam', 'Golpe de balón al suelo', { niv: 2, met: 8, eq: ['balon'], kg: 0.07, r: [10, 12, 15], m: { dorsal: 1, abdomen: 1, triceps: 0.6, gluteos: 0.6, delt_ant: 0.3 } },
+  ['De pie, sube el balón por encima de la cabeza.', 'Lánzalo con fuerza al suelo, delante de los pies, mientras flexionas la cadera.', 'Recógelo con la espalda recta y las rodillas dobladas.', 'Levántate y repite con ritmo.'], ['Usar un balón que rebota mucho.', 'Recogerlo con la espalda redonda.'], 'Inhala al subir, exhala fuerte al golpear.', 'Usa un balón de golpeo, sin rebote, y comprueba que el suelo lo aguanta.');
+E('abduccion_pie', 'Elevación lateral de pierna', { met: 3.5, eq: ['tobilleras|minibanda'], u: 1, r: [12, 15, 20], m: { abductores: 1, gluteos: 0.6 } },
+  ['De pie, con las manos en la cintura o apoyado en una pared.', 'Coloca el peso en los tobillos o la banda por encima de ellos.', 'Separa una pierna hacia el lado sin inclinar el torso.', 'Vuelve despacio sin apoyar del todo.'], ['Inclinar el cuerpo hacia el lado contrario.', 'Girar la punta del pie hacia el techo.'], 'Exhala al separar, inhala al volver.', 'Un recorrido corto y controlado trabaja más que una patada alta.');
+E('patada_tobillera', 'Patada de glúteo con peso', { met: 4, eq: ['tobilleras'], u: 1, r: [12, 15, 20], m: { gluteos: 1, isquios: 0.6, lumbar: 0.3 } },
+  ['Ponte las tobilleras y colócate en cuatro apoyos.', 'Con la rodilla doblada, empuja un talón hacia el techo.', 'Aprieta el glúteo arriba un segundo.', 'Baja sin apoyar la rodilla.'], ['Arquear la zona lumbar.', 'Subir con impulso.'], 'Exhala al subir, inhala al bajar.', 'Mantén el abdomen firme para que no se mueva la cadera.');
+E('extension_tobillera', 'Extensión de rodilla sentado', { met: 3.5, eq: ['tobilleras', 'silla'], r: [12, 15, 20], m: { cuadriceps: 1 } },
+  ['Siéntate en una silla firme con las tobilleras puestas.', 'Sujeta el asiento y mantén la espalda recta.', 'Estira las rodillas hasta dejar las piernas horizontales.', 'Aguanta un segundo y baja despacio.'], ['Subir de golpe.', 'Dejar caer las piernas.'], 'Exhala al estirar, inhala al bajar.', 'Puedes alternar las piernas si te resulta más cómodo.');
+E('sentadilla_lastre', 'Sentadilla con lastre', { niv: 2, met: 6, eq: ['chaleco|mochila'], kg: 0.1, r: [12, 15, 15], m: { cuadriceps: 1, gluteos: 1, isquios: 0.3, aductores: 0.3, lumbar: 0.3, abdomen: 0.3 } },
+  ['Ajusta el chaleco o la mochila para que no se mueva.', 'Separa los pies a la anchura de los hombros.', 'Lleva la cadera atrás y baja hasta que los muslos queden paralelos.', 'Empuja el suelo y sube.'], ['Llevar la mochila floja.', 'Levantar los talones.'], 'Inhala al bajar, exhala al subir.', 'Reparte el peso cerca de la espalda, con lo más pesado arriba.');
+E('flexiones_lastre', 'Flexiones con lastre', { niv: 3, met: 7, eq: ['chaleco|mochila'], kg: 0.08, r: [6, 8, 12], m: { pecho: 1, triceps: 0.6, delt_ant: 0.6, abdomen: 0.6 } },
+  ['Ajusta bien el chaleco o la mochila a la espalda.', 'Colócate en posición de flexión, con el cuerpo recto.', 'Baja el pecho con los codos a 45°.', 'Empuja hasta estirar los brazos.'], ['Hundir la cadera por el peso.', 'Dejar que la mochila se deslice hacia la nuca.'], 'Inhala al bajar, exhala al empujar.', 'Añade lastre solo cuando hagas 20 flexiones limpias.');
+E('remo_trx', 'Remo en suspensión', { eq: ['trx'], r: [10, 12, 15], m: { espalda_alta: 1, dorsal: 1, biceps: 0.6, delt_post: 0.6, abdomen: 0.3 } },
+  ['Sujeta las asas y échate atrás con el cuerpo recto.', 'Empieza con los brazos estirados.', 'Tira llevando los codos atrás y el pecho hacia las manos.', 'Vuelve despacio sin perder la línea.'], ['Hundir la cadera.', 'Encoger los hombros.'], 'Exhala al tirar, inhala al volver.', 'Cuanto más adelantes los pies, más difícil será.');
+E('sentadilla_trx', 'Sentadilla con correas', { met: 4.5, eq: ['trx'], r: [12, 15, 20], m: { cuadriceps: 1, gluteos: 1, isquios: 0.3, aductores: 0.3 } },
+  ['Sujeta las asas delante del pecho, con los pies a la anchura de los hombros.', 'Lleva la cadera atrás y baja todo lo que puedas.', 'Usa las correas solo para equilibrarte.', 'Sube empujando con los talones.'], ['Subir tirando de los brazos.', 'Juntar las rodillas.'], 'Inhala al bajar, exhala al subir.', 'Ideal para ganar profundidad en la sentadilla.');
+E('fondos_paralelas', 'Fondos en paralelas', { niv: 3, met: 7, eq: ['paralelas'], r: [5, 8, 12], m: { triceps: 1, pecho: 1, delt_ant: 0.6 } },
+  ['Sujétate en las barras con los brazos estirados.', 'Inclina un poco el torso hacia delante.', 'Baja hasta que los codos formen unos 90°.', 'Empuja hasta volver arriba.'], ['Bajar más de lo que tolera el hombro.', 'Balancear las piernas.'], 'Inhala al bajar, exhala al empujar.', 'Si aún no puedes, baja en 4 segundos y sube apoyando los pies.');
+E('rodillas_paralelas', 'Elevación de rodillas en paralelas', { niv: 2, eq: ['paralelas'], r: [8, 12, 15], m: { abdomen: 1, oblicuos: 0.6, triceps: 0.3 } },
+  ['Sujétate en las barras con los brazos estirados y los hombros bajos.', 'Sube las rodillas hacia el pecho.', 'Redondea la pelvis al final.', 'Baja despacio sin balancearte.'], ['Coger impulso.', 'Hundirte entre los hombros.'], 'Exhala al subir, inhala al bajar.', 'Con las piernas estiradas es mucho más duro.');
+E('prensa_piernas', 'Prensa de piernas', { eq: ['prensa'], kg: 0.9, r: [12, 12, 10], m: { cuadriceps: 1, gluteos: 1, isquios: 0.3, aductores: 0.6 } },
+  ['Apoya bien la espalda y la cadera en el respaldo.', 'Coloca los pies en la placa a la anchura de los hombros.', 'Dobla las rodillas hasta unos 90°.', 'Empuja con todo el pie sin bloquear las rodillas.'], ['Bloquear las rodillas de golpe.', 'Bajar tanto que se despegue la cadera.'], 'Inhala al doblar, exhala al empujar.', 'Con los pies más altos trabajas más el glúteo.');
+E('extension_cuadriceps', 'Extensión de cuádriceps en máquina', { met: 4, eq: ['extensora'], kg: 0.3, r: [12, 12, 12], m: { cuadriceps: 1 } },
+  ['Ajusta el respaldo para que la rodilla coincida con el eje de la máquina.', 'Coloca el rodillo sobre los tobillos.', 'Estira las piernas y aprieta el cuádriceps.', 'Baja en 2 o 3 segundos.'], ['Usar impulso.', 'Despegar la cadera del asiento.'], 'Exhala al estirar, inhala al bajar.', 'Aguanta un segundo arriba en cada repetición.');
+E('curl_femoral', 'Curl femoral en máquina', { met: 4, eq: ['femoral'], kg: 0.25, r: [12, 12, 10], m: { isquios: 1, gemelos: 0.3 } },
+  ['Túmbate boca abajo con las rodillas justo fuera del banco.', 'Coloca el rodillo por encima de los talones.', 'Dobla las rodillas llevando los talones hacia el glúteo.', 'Vuelve despacio sin dejar caer el peso.'], ['Levantar la cadera.', 'Soltar la bajada.'], 'Exhala al doblar, inhala al volver.', 'Presiona la cadera contra el banco durante toda la serie.');
+E('contractora', 'Contractora de pecho', { met: 4, eq: ['contractora'], kg: 0.35, r: [12, 12, 12], m: { pecho: 1, delt_ant: 0.6 } },
+  ['Ajusta el asiento para que las manos queden a la altura del pecho.', 'Apoya la espalda y sujeta las empuñaduras.', 'Cierra los brazos como en un abrazo.', 'Abre despacio hasta notar el estiramiento.'], ['Doblar y estirar los codos.', 'Abrir más allá de lo cómodo.'], 'Exhala al cerrar, inhala al abrir.', 'Aprieta un segundo con las manos juntas.');
+E('correr_cinta', 'Correr en cinta', { t: 'cardio', met: 9, s: 1, eq: ['cinta'], r: [60, 90, 120], m: { cuadriceps: 1, gemelos: 1, isquios: 0.6, gluteos: 0.6, abdomen: 0.3 } },
+  ['Empieza caminando y sube la velocidad poco a poco.', 'Mira al frente y mantén el torso erguido.', 'Apoya el pie debajo del cuerpo, con pasos cortos.', 'Baja el ritmo antes de detener la cinta.'], ['Agarrarte a las barras.', 'Dar zancadas muy largas.'], 'Respira de forma rítmica.', 'Una inclinación del 1 % se parece más a correr en la calle. Usa la pinza de seguridad.');
+E('bici_estatica', 'Bicicleta estática', { t: 'cardio', met: 7, s: 1, eq: ['bici'], r: [60, 90, 120], m: { cuadriceps: 1, gluteos: 0.6, isquios: 0.6, gemelos: 0.6 } },
+  ['Ajusta el sillín a la altura de la cadera.', 'Pedalea con la rodilla ligeramente doblada en el punto más bajo.', 'Mantén los hombros relajados.', 'Sube la resistencia sin perder el ritmo.'], ['Llevar el sillín demasiado bajo.', 'Balancear la cadera.'], 'Respira de forma rítmica.', 'Busca entre 80 y 90 vueltas por minuto.');
+E('eliptica', 'Elíptica', { t: 'cardio', met: 6, s: 1, eq: ['eliptica'], r: [60, 90, 120], m: { cuadriceps: 1, gluteos: 1, isquios: 0.6, dorsal: 0.3, triceps: 0.3 } },
+  ['Sube con cuidado y sujeta las palancas.', 'Empuja con los pies apoyados del todo.', 'Acompaña con los brazos, tirando y empujando.', 'Mantén el torso erguido.'], ['Dejar caer el peso en las manos.', 'Ir de puntillas.'], 'Respira de forma rítmica.', 'Pedalea hacia atrás un rato para cambiar el estímulo.');
+E('remo_ergometro', 'Máquina de remo', { t: 'cardio', niv: 2, met: 8.5, s: 1, eq: ['remo_erg'], r: [60, 90, 120], m: { dorsal: 1, espalda_alta: 1, cuadriceps: 1, gluteos: 0.6, biceps: 0.6, isquios: 0.6, lumbar: 0.3 } },
+  ['Sujeta los pies y toma el mango con los brazos estirados.', 'Empuja primero con las piernas.', 'Inclina el torso un poco atrás y lleva el mango a las costillas.', 'Vuelve en orden inverso: brazos, torso y piernas.'], ['Tirar con los brazos antes de empujar.', 'Redondear la espalda.'], 'Exhala al tirar, inhala al volver.', 'La vuelta debe durar el doble que el tirón.');
+E('paso_lateral', 'Paso lateral con minibanda', { met: 5, eq: ['minibanda'], r: [16, 20, 30], m: { abductores: 1, gluteos: 1, cuadriceps: 0.6 } },
+  ['Coloca la banda justo por encima de las rodillas.', 'Baja a media sentadilla con el pecho alto.', 'Da un paso hacia un lado manteniendo la tensión.', 'Acerca el otro pie sin juntarlos y cambia de sentido.'], ['Dejar que las rodillas se junten.', 'Subir y bajar en cada paso.'], 'Respira de forma continua.', 'Mantén siempre la banda tensa.');
+E('puente_minibanda', 'Puente de glúteos con minibanda', { met: 4, eq: ['minibanda'], r: [12, 15, 20], m: { gluteos: 1, abductores: 0.6, isquios: 0.6, lumbar: 0.3 } },
+  ['Túmbate boca arriba con la banda por encima de las rodillas.', 'Separa las rodillas hasta tensar la banda.', 'Sube la cadera hasta alinear rodillas y hombros.', 'Baja sin perder la tensión.'], ['Juntar las rodillas al subir.', 'Arquear la zona lumbar.'], 'Exhala al subir, inhala al bajar.', 'Arriba, abre un poco más las rodillas durante un segundo.');
+E('crunch_fitball', 'Abdominales en pelota', { met: 4, eq: ['fitball'], r: [12, 15, 20], m: { abdomen: 1, oblicuos: 0.6 } },
+  ['Apoya la zona lumbar en la pelota y los pies firmes en el suelo.', 'Deja que el torso se estire sobre la pelota.', 'Sube los hombros acercando las costillas a la cadera.', 'Baja despacio.'], ['Tirar de la cabeza con las manos.', 'Dejar que la pelota ruede.'], 'Exhala al subir, inhala al bajar.', 'Separa más los pies si pierdes el equilibrio.');
+E('curl_fitball', 'Curl femoral con pelota', { niv: 2, eq: ['fitball'], r: [8, 12, 15], m: { isquios: 1, gluteos: 1, lumbar: 0.3, gemelos: 0.3 } },
+  ['Túmbate boca arriba con los talones sobre la pelota.', 'Sube la cadera hasta alinear el cuerpo.', 'Dobla las rodillas para acercar la pelota.', 'Estira las piernas sin bajar la cadera.'], ['Dejar caer la cadera.', 'Mover la pelota a tirones.'], 'Exhala al acercar, inhala al alejar.', 'Apoya las palmas en el suelo para estabilizarte.');
+E('curl_toalla', 'Curl femoral con toalla', { niv: 2, eq: ['toalla'], r: [6, 10, 12], m: { isquios: 1, gluteos: 1, lumbar: 0.3 } },
+  ['Sobre un suelo liso, túmbate con los talones en la toalla.', 'Sube la cadera.', 'Desliza los talones hasta casi estirar las piernas.', 'Arrástralos de vuelta sin apoyar la cadera.'], ['Dejar caer la cadera.', 'Hacerlo sobre un suelo que frena.'], 'Inhala al alejar, exhala al acercar.', 'Si es muy duro, haz solo la parte de alejar.');
+E('rueda_abdominal', 'Rueda abdominal', { niv: 3, met: 6, eq: ['rueda'], r: [5, 8, 12], m: { abdomen: 1, oblicuos: 0.6, dorsal: 0.6, triceps: 0.3 } },
+  ['Arrodíllate con la rueda debajo de los hombros.', 'Mete la pelvis y aprieta el abdomen.', 'Rueda hacia delante hasta donde controles la espalda.', 'Vuelve tirando con el abdomen.'], ['Arquear la zona lumbar.', 'Volver empujando con la cadera.'], 'Inhala al avanzar, exhala al volver.', 'Empieza rodando hacia una pared para limitar el recorrido.');
+E('estir_toalla', 'Estiramiento de isquios con toalla', mov({ eq: ['toalla|banda'], met: 2, m: { isquios: 1, gemelos: 0.6 } }),
+  ['Túmbate boca arriba y pasa la toalla por la planta de un pie.', 'Estira esa pierna hacia el techo.', 'Tira con suavidad hasta notar el estiramiento.', 'Aguanta y cambia de pierna.'], ['Levantar la cadera.', 'Tirar a rebotes.'], 'Exhala y acerca un poco más.', 'Dobla un poco la rodilla si tira demasiado.');
+E('rodillo_espalda', 'Rodillo en la espalda', mov({ eq: ['rodillo'], met: 2.5, m: { espalda_alta: 1, dorsal: 0.6, trapecio: 0.6 } }),
+  ['Túmbate con el rodillo bajo la parte alta de la espalda.', 'Sujeta la cabeza con las manos y sube un poco la cadera.', 'Rueda despacio entre los hombros y las costillas.', 'Detente unos segundos en los puntos tensos.'], ['Rodar sobre la zona lumbar o el cuello.', 'Ir demasiado rápido.'], 'Respira lento y profundo.', 'Debe sentirse como un masaje intenso, nunca como dolor.');
+E('rodillo_cuadriceps', 'Rodillo en los cuádriceps', mov({ eq: ['rodillo'], met: 2.5, m: { cuadriceps: 1, abdomen: 0.3 } }),
+  ['Colócate boca abajo con el rodillo bajo los muslos.', 'Apoya los antebrazos.', 'Rueda despacio desde la cadera hasta encima de la rodilla.', 'Detente en los puntos tensos.'], ['Rodar sobre la rodilla.', 'Hundir la zona lumbar.'], 'Respira lento y profundo.', 'Gira un poco las piernas para llegar a los lados.');
 
 export const EJ = L;
 export const POR_ID = Object.fromEntries(L.map((e) => [e.id, e]));

@@ -80,3 +80,20 @@ export function cantidad(k, g) {
   if (k === 'oliva') return v < 7 ? `1 cucharadita (${v} g)` : `1 cucharada (${v} g)`;
   return v + ' g';
 }
+
+/* ---------- alimentos escritos por la persona ---------- */
+const raiz = (w) => w.replace(/z$/, 'c').replace(/(es|s|e)$/, '');
+const palabras = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\bsin \w+/g, ' ').split(/[^a-z]+/).filter((w) => w.length > 2 && !/^(con|del|las|los|una|uno|para|por)$/.test(w)).map(raiz);
+// nombres distintos del mismo alimento, y familias
+const IGUALES = ['aguacate palta', 'frijol poroto judia alubia habichuela caraota', 'mani cacahuete cacahuate', 'papa patata', 'batata camote boniato', 'banana platano banano guineo cambur', 'camaron gamba langostino', 'frutilla fresa', 'maiz choclo elote', 'calabaza zapallo ahuyama auyama', 'calabacin zucchini zapallito', 'pimiento morron aji chile pimenton', 'champinon hongo seta', 'lechuga hoja', 'vacuna ternera res vaca', 'picada molida', 'soja soya', 'yogur yogurt', 'tomate jitomate', 'cebolla cebollin', 'pasta fideo tallarin espagueti macarron', 'cacao chocolate', 'nuez nogal', 'suero whey proteina', 'sesamo ajonjoli', 'cilantro culantro'].map((g) => g.split(' ').map((w) => palabras(w)[0]));
+// de lo general a lo concreto: quien evita legumbres evita lentejas, no al revés
+const INCLUYE = Object.fromEntries(Object.entries({ legumbre: 'lenteja garbanzo frijol poroto soja tofu hummus mani', pescado: 'atun merluza salmon', marisco: 'camaron', crustaceo: 'camaron', soja: 'tofu', soya: 'tofu', garbanzo: 'hummus falafel', citrico: 'naranja limon', carne: 'ternera vacuna pollo pavo', ave: 'pollo pavo', cereal: 'avena arroz quinoa pasta pan maiz', aceituna: 'oliva', leche: 'yogur queso' }).map(([k, v]) => [raiz(k), v.split(' ').map(raiz)]));
+const FAMILIA = { gluten: 'g', trigo: 'g', lacteo: 'l', lactosa: 'l', huevo: 'h' };
+for (const x of R) x.pal = new Set([x.n, ...x.ing.map(([k]) => ING[k].n), ...x.pasos].flatMap(palabras));
+/** ¿la receta lleva ese alimento? mira el nombre, los ingredientes y la preparación */
+export function lleva(r, texto) {
+  const w = palabras(texto); if (!w.length) return false;
+  if (w.join(' ') === 'fruto seco') return r.x.includes('f');
+  if (w.length === 1) for (const [f, x] of Object.entries(FAMILIA)) if (raiz(f) === w[0] && r.x.includes(x)) return true;
+  return w.every((q) => r.pal.has(q) || INCLUYE[q]?.some((z) => r.pal.has(z)) || IGUALES.some((g) => g.includes(q) && (g.some((z) => z !== q && r.pal.has(z)))));
+}

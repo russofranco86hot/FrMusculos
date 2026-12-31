@@ -1,6 +1,6 @@
 // Estado guardado, perfil, generador de entrenamientos, plan de comidas y progreso.
 import { EJ, POR_ID, AREAS, posible } from './ejercicios.js';
-import { RECETAS, REC, DIETAS, COMIDAS, macros } from './comidas.js';
+import { RECETAS, REC, DIETAS, COMIDAS, lleva, macros } from './comidas.js';
 
 const CLAVE = 'frmusculos-1';
 const INICIAL = {
@@ -41,8 +41,8 @@ export function objetivos(p = S.perfil, kg = pesoActual()) {
   return { k, p: prot, g, h: Math.round((k - prot * 4 - g * 9) / 4), tmb: Math.round(tmb), gasto: Math.round(gasto), imc, nota, agua: Math.min(14, Math.max(6, Math.round((kg * 33) / 250))) };
 }
 export function recetasPara(c, p = S.perfil) {
-  const no = (DIETAS[p.dieta]?.sin || '') + (p.evitar || []).join('');
-  const l = RECETAS.filter((r) => (!c || r.c.includes(c)) && ![...r.x].some((q) => no.includes(q)));
+  const no = (DIETAS[p.dieta]?.sin || '') + (p.evitar || []).join(''), propios = p.evitarMas || [];
+  const l = RECETAS.filter((r) => (!c || r.c.includes(c)) && ![...r.x].some((q) => no.includes(q)) && !propios.some((t) => lleva(r, t)));
   return l;
 }
 export function menu(dia) {
@@ -205,7 +205,9 @@ export function racha() { // semanas seguidas cumpliendo la meta (la actual suma
 export const rm = (kg, reps) => kg * (1 + Math.min(reps, 12) / 30);
 export function sugerencia(id) {
   const e = POR_ID[id]; if (!e.kg) return null;
-  const u = S.cargas[id]?.at(-1), paso = e.eq.some((q) => /barra|polea/.test(q)) ? 2.5 : 1;
+  const casera = e.eq.includes('mancuernas|botellas') && S.perfil && !S.perfil.equipo.includes('mancuernas') && S.perfil.equipo.includes('botellas') && S.cre?.lugar !== 'gim';
+  const u = S.cargas[id]?.at(-1), paso = e.eq.some((q) => /barra|polea|prensa|extensora|femoral|contractora/.test(q)) ? 2.5 : 1;
+  if (!u && casera) return { kg: 1.5, motivo: 'Una botella de 1,5 litros pesa 1,5 kg' };
   if (!u) { const f = [0.6, 0.85, 1.1][S.perfil?.nivel ?? 1] * (S.perfil?.sexo === 'f' ? 0.65 : 1); return { kg: Math.max(e.eq.includes('barra') ? 20 : 1, Math.round((e.kg * pesoActual() * f) / paso) * paso), motivo: 'Peso inicial orientativo' }; }
   if (u.ok) return { kg: Math.round((u.kg + paso) * 2) / 2, motivo: `La última vez completaste ${u.kg} kg: sube un poco` };
   return { kg: u.kg, motivo: `Repite ${u.kg} kg hasta completar todas las series` };

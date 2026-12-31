@@ -9,11 +9,12 @@ const raiz = path.join(__dirname, '..'), tipos = { '.js': 'text/javascript', '.h
   await Promise.all(Array.from({ length: N }, async (_, w) => {
     const p = await b.newPage(); p.on('pageerror', (e) => console.log('ERR', e.message)); await p.goto(url + '/_');
     const out = await p.evaluate(async ([ids, w, N]) => {
-      const F = await import('/www/js/figura.js'), { POR_ID, AREAS } = await import('/www/js/ejercicios.js');
+      const F = await import('/www/js/figura.js'), { POR_ID, AREAS, EQUIPO } = await import('/www/js/ejercicios.js');
       const v = new F.Visor(await F.cargarRecursos(), { preservar: true }); v.suelo.visible = false; const res = [];
-      const l = (ids || [...Object.keys(POR_ID), ...Object.keys(AREAS).map((a) => 'area_' + a), 'portada']).filter((_, i) => i % N === w);
+      const l = (ids || [...Object.keys(POR_ID), ...Object.keys(AREAS).map((a) => 'area_' + a), 'portada', ...Object.keys(EQUIPO).map((k) => 'eq_' + k)]).filter((_, i) => i % N === w);
       for (const id of l) {
         if (id === 'portada') { v.tam(640, 860, 1); v.estatico({}, { az: -20, elv: 0, pose: { ...F.POSE_MAPA, hr: [0, 0, 0], ch: [-6, 0, 0], a: { u: [1, 0.12, 0.15], v: [-0.42, 1, 0.1], pm: [-1, -0.35, 0], g: 1 }, nk: [4, 10, 0] } }); v.caja.min.y = 0.72; v.caja.getCenter(v.centro); v.zoom = 1; v.render(); }
+        else if (id.startsWith('eq_')) { v.tam(260, 260, 1); v.objeto(id.slice(3)); }
         else if (id.startsWith('area_')) {
           const k = id.slice(5), m = AREAS[k].m, atras = ['espalda', 'triceps', 'lumbar', 'gluteos', 'isquios', 'gemelos'].includes(k), pier = ['gluteos', 'isquios', 'cuadriceps', 'aductores', 'gemelos'].includes(k);
           v.tam(300, 360, 1); const mp = {}; (m || Object.keys(F.MUSCULOS).filter((x) => x !== 'cuello')).forEach((x) => (mp[x] = 1)); v.estatico(mp, { az: atras ? 168 : 10, elv: 2 });

@@ -299,6 +299,11 @@ const M = {
   tapiz: new T.MeshStandardMaterial({ color: 0x4d5463, roughness: 0.75 }),
   banda: new T.MeshStandardMaterial({ color: 0x2f7bff, roughness: 0.6 }),
   mat: new T.MeshStandardMaterial({ color: 0x24386e, roughness: 0.9 }),
+  rojo: new T.MeshStandardMaterial({ color: 0xe5402c, roughness: 0.6 }),
+  lona: new T.MeshStandardMaterial({ color: 0x2c4a9e, roughness: 0.85 }),
+  crema: new T.MeshStandardMaterial({ color: 0xe9e2d2, roughness: 0.95 }),
+  agua: new T.MeshStandardMaterial({ color: 0x5fb4ff, roughness: 0.15, transparent: true, opacity: 0.72 }),
+  naranja: new T.MeshStandardMaterial({ color: 0xff8a1f, roughness: 0.7 }),
 };
 const malla = (g, m, x = 0, y = 0, z = 0) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; return o; };
 const cil = (r, l, m, seg = 20) => malla(new T.CylinderGeometry(r, r, l, seg), m); // eje Y
@@ -308,7 +313,44 @@ function orientar(o, A, B) { o.position.copy(A).lerp(B, 0.5); o.quaternion.setFr
 const grupo = (...o) => { const g = new T.Group(); g.add(...o); return g; };
 const disco = (r, a, y) => { const o = grupo(cil(r, a, M.negro, 32), cil(r * 0.72, a + 0.004, M.tapiz, 32), cil(r * 0.2, a + 0.008, M.cromo, 20)); o.position.y = y; return o; };
 
+const bola = (r, m, y = r) => malla(new T.SphereGeometry(r, 40, 28), m, 0, y, 0);
+const redondo = (a, b, c, m, x, y, z, r = 0.04) => { // caja con cantos redondeados
+  const sh = new T.Shape(), w = a / 2 - r, h = b / 2 - r; sh.absarc(w, h, r, 0, Math.PI / 2); sh.absarc(-w, h, r, Math.PI / 2, Math.PI); sh.absarc(-w, -h, r, Math.PI, Math.PI * 1.5); sh.absarc(w, -h, r, Math.PI * 1.5, Math.PI * 2);
+  const g = new T.ExtrudeGeometry(sh, { depth: c - 0.02, bevelSize: 0.01, bevelThickness: 0.01, bevelSegments: 3, curveSegments: 10 }); g.translate(0, 0, -(c - 0.02) / 2); return malla(g, m, x, y, z);
+};
+const curva = (pts, r, m, cerrada = false) => malla(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map((q) => V(q)), cerrada), 120, r, 10, cerrada), m);
+const plana = (o, x = 1, y = 1, z = 1) => { o.scale.set(x, y, z); return o; };
+const giro = (o, x, y = 0, z = 0) => { o.rotation.set(x * RAD, y * RAD, z * RAD); return o; };
+const mover = (o, x, y, z) => { o.position.set(x, y, z); return o; };
+
 const EQ = {
+  barraZ: () => { const P = [-0.6, -0.27, -0.17, -0.06, 0.06, 0.17, 0.27, 0.6], X = [0, 0, 0.035, 0, 0, 0.035, 0, 0]; return grupo(...P.slice(1).map((y, i) => tubo([X[i], P[i], 0], [X[i + 1], y, 0], 0.0135, M.cromo)), ...[-1, 1].flatMap((q) => [disco(0.12, 0.03, q * 0.46), disco(0.1, 0.025, q * 0.49), cil(0.022, 0.02, M.cromo).translateY(q * 0.515)])); },
+  discoP: ({ r = 0.16 } = {}) => { const g = grupo(malla(new T.TorusGeometry(r - 0.02, 0.02, 14, 48), M.negro), giro(cil(r - 0.02, 0.022, M.tapiz, 48), 90), giro(cil(0.05, 0.034, M.negro, 32), 90), giro(cil(0.026, 0.038, M.cromo, 24), 90)); return g; },
+  balon: () => grupo(bola(0.13, M.negro, 0), malla(new T.TorusGeometry(0.1295, 0.006, 8, 48), M.rojo), giro(malla(new T.TorusGeometry(0.1295, 0.006, 8, 48), M.rojo), 0, 90), giro(malla(new T.TorusGeometry(0.1295, 0.006, 8, 48), M.rojo), 90)),
+  tobillera: () => grupo(plana(malla(new T.TorusGeometry(0.052, 0.022, 14, 36), M.lona), 1, 1, 2.2), caja(0.03, 0.012, 0.07, M.rojo, 0, 0.074, 0)),
+  mochila: ({ puesta } = {}) => grupo(...(puesta ? [-1, 1].map((q) => curva([[q * 0.1, 0.17, 0.05], [q * 0.115, 0.235, 0.12], [q * 0.12, 0.2, 0.24], [q * 0.125, 0.08, 0.292], [q * 0.15, -0.05, 0.25], [q * 0.17, -0.12, 0.1]], 0.013, M.tapiz)) : []), redondo(0.3, 0.42, 0.16, M.lona, 0, 0, 0, 0.09), redondo(0.22, 0.18, 0.06, M.tapiz, 0, -0.08, -0.095, 0.05), caja(0.2, 0.012, 0.01, M.naranja, 0, 0.09, -0.085), curva([[-0.03, 0.2, -0.02], [-0.03, 0.26, -0.02], [0.03, 0.26, -0.02], [0.03, 0.2, -0.02]], 0.008, M.negro)),
+  chaleco: () => {
+    const sh = new T.Shape(); [[-0.2, -0.24], [0.2, -0.24], [0.21, 0.06], [0.155, 0.12], [0.16, 0.25], [0.075, 0.27], [0.06, 0.15], [-0.06, 0.15], [-0.075, 0.27], [-0.16, 0.25], [-0.155, 0.12], [-0.21, 0.06]].forEach(([x, y], i) => (i ? sh.lineTo(x, y) : sh.moveTo(x, y)));
+    const pan = (z) => { const g = new T.ExtrudeGeometry(sh, { depth: 0.035, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 3 }); return malla(g, M.negro, 0, 0, z); };
+    return grupo(pan(0.08), pan(-0.12), ...[-1, 1].map((q) => caja(0.085, 0.02, 0.2, M.negro, q * 0.117, 0.262, 0)), ...[-1, 1].map((q) => caja(0.015, 0.1, 0.18, M.tapiz, q * 0.205, -0.12, 0)), ...[0, 1, 2].flatMap((f) => [-1, 0, 1].map((q) => redondo(0.1, 0.075, 0.035, M.tapiz, q * 0.12, -0.19 + f * 0.092, 0.135, 0.012))), caja(0.16, 0.02, 0.01, M.rojo, 0, 0.095, 0.127));
+  },
+  paralelas: () => grupo(...[-1, 1].flatMap((q) => [giro(cil(0.019, 0.75, M.cromo).translateY(0), 90).translateX(0), caja(0.05, 1.08, 0.05, M.negro, q * 0.29, 0.54, -0.3), caja(0.06, 0.04, 0.9, M.negro, q * 0.29, 0.02, -0.05)]).map((o, i) => { if (i % 3 === 0) o.position.set(i ? 0.29 : -0.29, 1.1, 0.02); return o; }), caja(0.58, 0.05, 0.05, M.negro, 0, 0.9, -0.3), redondo(0.3, 0.4, 0.06, M.tapiz, 0, 1.32, -0.29, 0.05), caja(0.05, 0.5, 0.05, M.negro, 0, 1.1, -0.34), redondo(0.24, 0.12, 0.05, M.tapiz, 0, 1.32, -0.29)),
+  prensaBase: () => { const g = grupo(redondo(0.42, 0.09, 0.42, M.tapiz, 0, 0.4, 0.02), caja(0.08, 0.36, 0.3, M.negro, 0, 0.18, 0), caja(0.1, 0.06, 1.7, M.negro, 0, 0.03, 0.35), caja(0.6, 0.04, 0.08, M.negro, 0, 0.02, -0.45), caja(0.6, 0.04, 0.08, M.negro, 0, 0.02, 1.15), caja(0.07, 0.05, 1.3, M.blanco, 0, 0.24, 0.52)); const r = giro(redondo(0.4, 0.72, 0.09, M.tapiz, 0, 0, 0), -35); mover(r, 0, 0.7, -0.37); g.add(r, tubo([0, 0.05, -0.42], [0, 0.62, -0.42], 0.025, M.negro), ...[-1, 1].map((q) => tubo([q * 0.24, 0.44, -0.02], [q * 0.24, 0.44, 0.16], 0.014, M.cromo))); return g; },
+  prensaPlaca: () => grupo(redondo(0.56, 0.5, 0.04, M.blanco, 0, 0.72, 0), caja(0.08, 0.5, 0.05, M.negro, 0, 0.45, 0.05), ...[-1, 1].map((q) => mover(giro(cil(0.17, 0.05, M.negro, 32), 0, 0, 90), q * 0.34, 0.55, 0.06))),
+  asiento: ({ h = 0.5, ang = 8, alto = 0.62, z = 0 } = {}) => { const r = giro(redondo(0.36, alto, 0.08, M.tapiz, 0, 0, 0), -ang); mover(r, 0, h + alto / 2 + 0.06, z - 0.2 - Math.sin(ang * RAD) * alto * 0.5); return grupo(caja(0.38, 0.08, 0.42, M.tapiz, 0, h - 0.04, z + 0.04), r, caja(0.07, h - 0.08, 0.07, M.negro, 0, (h - 0.08) / 2, z), caja(0.08, 0.05, 0.9, M.negro, 0, 0.025, z), caja(0.5, 0.04, 0.07, M.negro, 0, 0.02, z - 0.42), caja(0.5, 0.04, 0.07, M.negro, 0, 0.02, z + 0.42), tubo([0, 0.05, z - 0.36], [0, h + alto * 0.7, z - 0.3], 0.024, M.negro)); },
+  rodilloMaq: () => grupo(giro(cil(0.045, 0.44, M.tapiz, 28), 0, 0, 90), giro(cil(0.012, 0.52, M.cromo), 0, 0, 90)),
+  cinta: () => grupo(redondo(0.72, 0.1, 1.7, M.negro, 0, 0.06, 0, 0.03), caja(0.5, 0.012, 1.62, M.tapiz, 0, 0.114, 0), ...[-1, 1].flatMap((q) => [caja(0.09, 0.02, 1.6, M.blanco, q * 0.3, 0.115, 0), tubo([q * 0.34, 0.08, 0.7], [q * 0.34, 1.18, 0.9], 0.026, M.negro), tubo([q * 0.34, 1.0, 0.86], [q * 0.34, 1.0, 0.42], 0.018, M.tapiz)]), giro(redondo(0.7, 0.26, 0.05, M.negro, 0, 1.24, 0.9), -28), giro(caja(0.34, 0.15, 0.01, M.azul, 0, 1.25, 0.874), -28)),
+  bici: () => grupo(caja(0.5, 0.05, 0.08, M.negro, 0, 0.025, -0.45), caja(0.5, 0.05, 0.08, M.negro, 0, 0.025, 0.7), tubo([0, 0.05, -0.45], [0, 0.32, 0.05], 0.03, M.negro), tubo([0, 0.32, 0.05], [0, 0.1, 0.7], 0.03, M.negro), tubo([0, 0.32, 0.05], [0, 0.84, -0.2], 0.028, M.negro), plana(redondo(0.24, 0.07, 0.3, M.tapiz, 0, 0.855, -0.2, 0.03)), tubo([0, 0.25, 0.5], [0, 1.06, 0.42], 0.028, M.negro), tubo([-0.24, 1.08, 0.42], [0.24, 1.08, 0.42], 0.016, M.cromo), ...[-1, 1].map((q) => tubo([q * 0.22, 1.08, 0.42], [q * 0.22, 1.1, 0.6], 0.017, M.tapiz)), giro(caja(0.2, 0.13, 0.03, M.azul, 0, 1.2, 0.5), -25), mover(giro(cil(0.23, 0.05, M.negro, 48), 0, 0, 90), 0, 0.33, 0.5), mover(giro(cil(0.17, 0.056, M.cromo, 48), 0, 0, 90), 0, 0.33, 0.5)),
+  bielas: () => { const g = grupo(...[-1, 1].flatMap((q) => [tubo([q * 0.06, 0, 0], [q * 0.06, q * 0.16, 0], 0.013, M.cromo), caja(0.1, 0.02, 0.09, M.tapiz, q * 0.115, q * 0.16, 0)]), giro(cil(0.02, 0.14, M.cromo), 0, 0, 90)); return g; },
+  remoErg: () => grupo(caja(0.07, 0.06, 1.75, M.blanco, 0, 0.3, 0.12), caja(0.46, 0.04, 0.06, M.negro, 0, 0.02, -0.7), tubo([0, 0.02, -0.7], [0, 0.29, -0.7], 0.024, M.negro), caja(0.5, 0.04, 0.06, M.negro, 0, 0.02, 1.15), tubo([0, 0.02, 1.15], [0, 0.4, 1.1], 0.028, M.negro), mover(giro(cil(0.27, 0.1, M.negro, 48), 0, 0, 90), 0, 0.44, 1.15), mover(giro(cil(0.18, 0.108, M.tapiz, 48), 0, 0, 90), 0, 0.44, 1.15), ...[-1, 1].map((q) => giro(caja(0.11, 0.02, 0.3, M.tapiz, q * 0.11, 0.24, 0.83), -38)), tubo([0, 0.6, 1.1], [0, 0.95, 0.92], 0.015, M.negro), giro(caja(0.2, 0.15, 0.03, M.azul, 0, 1.0, 0.9), -10)),
+  asientoErg: () => grupo(redondo(0.3, 0.05, 0.24, M.tapiz, 0, 0.355, 0, 0.02)),
+  barraCorta: () => cil(0.014, 0.5, M.tapiz),
+  eliptica: () => grupo(caja(0.6, 0.05, 0.08, M.negro, 0, 0.025, -0.65), caja(0.6, 0.05, 0.08, M.negro, 0, 0.025, 0.75), caja(0.09, 0.06, 1.4, M.negro, 0, 0.06, 0.05), mover(giro(cil(0.27, 0.12, M.negro, 48), 0, 0, 90), 0, 0.36, 0.72), mover(giro(cil(0.18, 0.128, M.blanco, 48), 0, 0, 90), 0, 0.36, 0.72), tubo([0, 0.1, 0.62], [0, 1.35, 0.5], 0.03, M.negro), giro(redondo(0.26, 0.18, 0.04, M.negro, 0, 1.4, 0.48), -20), giro(caja(0.18, 0.1, 0.01, M.azul, 0, 1.4, 0.455), -20)),
+  fitball: ({ r = 0.3 } = {}) => grupo(bola(r, M.azul, r), ...[-0.5, 0, 0.5].map((q) => mover(giro(malla(new T.TorusGeometry(r * Math.sqrt(1 - q * q) + 0.001, 0.004, 6, 60), M.lona), 90), 0, r + q * r, 0))),
+  rueda: () => grupo(giro(cil(0.09, 0.045, M.negro, 40), 0, 0, 90), giro(cil(0.065, 0.05, M.rojo, 40), 0, 0, 90), giro(cil(0.011, 0.34, M.cromo), 0, 0, 90), ...[-1, 1].map((q) => mover(giro(cil(0.017, 0.1, M.tapiz), 0, 0, 90), q * 0.13, 0, 0))),
+  rodillo: ({ y = 0.075 } = {}) => grupo(mover(giro(cil(0.075, 0.48, M.naranja, 40), 0, 0, 90), 0, y, 0), ...[-3, -2, -1, 0, 1, 2, 3].map((k) => mover(giro(malla(new T.TorusGeometry(0.075, 0.005, 8, 40), M.rojo), 0, 90), k * 0.07, y, 0)), mover(giro(cil(0.05, 0.484, M.negro, 32), 0, 0, 90), 0, y, 0)),
+  botella: () => grupo(cil(0.045, 0.2, M.agua, 28), mover(cil(0.046, 0.06, M.azul, 28), 0, 0, 0), mover(malla(new T.CylinderGeometry(0.016, 0.045, 0.05, 28), M.agua), 0, 0.125, 0), mover(cil(0.017, 0.025, M.blanco), 0, 0.16, 0)),
+  toalla: () => redondo(0.34, 0.26, 0.022, M.crema, 0, 0, 0, 0.015),
   mancuerna: () => grupo(cil(0.0145, 0.15, M.cromo), ...[-1, 1].flatMap((s) => [disco(0.058, 0.03, s * 0.085), disco(0.047, 0.022, s * 0.112)])),
   barra: () => grupo(cil(0.0145, 1.9, M.cromo), ...[-1, 1].flatMap((s) => [disco(0.2, 0.035, s * 0.7), disco(0.16, 0.03, s * 0.737), cil(0.024, 0.02, M.cromo).translateY(s * 0.765)])),
   barraFija: () => cil(0.017, 1.25, M.cromo),
@@ -333,12 +375,34 @@ const EQ = {
     g.add(caja(0.36, 0.09, 0.02, M.blanco, 0, h + 0.36, -0.198), caja(0.36, 0.05, 0.02, M.blanco, 0, h + 0.2, -0.19)); return g;
   },
   colchoneta: ({ l = 1.9, w = 0.68 } = {}) => caja(w, 0.012, l, M.mat, 0, -0.006, 0),
-  escalon: ({ h = 0.4 } = {}) => grupo(caja(0.62, h, 0.42, M.tapiz, 0, h / 2, 0), caja(0.64, 0.025, 0.44, M.azul, 0, h - 0.0125, 0)),
+  escalon: ({ h = 0.4 } = {}) => grupo(caja(0.62, h - 0.02, 0.42, M.tapiz, 0, h / 2 - 0.01, 0), caja(0.64, 0.025, 0.44, M.azul, 0, h - 0.0125, 0)),
   pared: () => { const m = malla(new T.BoxGeometry(1.7, 2, 0.04), new T.MeshStandardMaterial({ color: 0x3a4150, roughness: 0.95 }), 0, 1, 0); return m; },
   torre: ({ h = 2.1 } = {}) => grupo(caja(0.09, h, 0.09, M.negro, 0, h / 2, 0), caja(0.5, 0.05, 0.4, M.negro, 0, 0.025, 0), ...[0, 1, 2, 3, 4, 5, 6].map((k) => caja(0.26, 0.05, 0.11, k < 3 ? M.cromo : M.tapiz, 0, 0.12 + k * 0.056, -0.08))),
   racks: ({ h = 2.25, w = 0.62 } = {}) => grupo(...[-w, w].flatMap((x) => [caja(0.055, h, 0.055, M.negro, x, h / 2, 0), caja(0.055, 0.04, 0.7, M.negro, x, 0.02, 0)])),
   asientoPolea: () => grupo(caja(0.34, 0.07, 0.36, M.tapiz, 0, 0.45, 0), tubo([0, 0, 0], [0, 0.42, 0], 0.03, M.blanco)),
 };
+
+/** modelo suelto de cada elemento, para su imagen: [objeto, azimut, elevación] */
+const maquina = (...o) => grupo(...o);
+const MODELOS = {
+  mancuernas: () => [grupo(mover(giro(EQ.mancuerna(), 90, 0, 0), -0.1, 0.058, 0), mover(giro(EQ.mancuerna(), 90, 0, 14), 0.09, 0.058, 0.03)), 32, 24],
+  pesa_rusa: () => [EQ.pesaRusa(), 28, 12], barra: () => [grupo(giro(cil(0.0145, 1.1, M.cromo), 0, 0, 90), ...[-1, 1].flatMap((q) => [giro(disco(0.2, 0.035, 0), 0, 0, 90).translateY(-q * 0.38), giro(disco(0.16, 0.03, 0), 0, 0, 90).translateY(-q * 0.42)])), 38, 14],
+  barra_z: () => [giro(EQ.barraZ(), 0, 0, 90), 24, 22], disco: () => [EQ.discoP(), 28, 8], balon: () => [EQ.balon(), 28, 16], tobilleras: () => [grupo(mover(EQ.tobillera(), -0.08, 0, 0), mover(giro(EQ.tobillera(), 0, 24), 0.09, 0, 0.05)), 26, 18], chaleco: () => [EQ.chaleco(), 26, 6],
+  banco: () => [EQ.banco(), 52, 20], banco_incl: () => [EQ.banco({ ang: 45 }), 58, 14], silla: () => [EQ.silla(), 38, 14], escalon: () => [EQ.escalon(), 34, 22], paralelas: () => [EQ.paralelas(), 32, 12],
+  barra_fija: () => [grupo(EQ.racks({ h: 1.5, w: 0.5 }), mover(giro(cil(0.02, 1.1, M.cromo), 0, 0, 90), 0, 1.47, 0)), 30, 8], polea: () => [grupo(EQ.torre({ h: 1.7 }), mover(giro(EQ.barraPolea(), 0, 0, 90), 0, 1.05, 0.42), tubo([0, 1.66, 0], [0, 1.66, 0.42], 0.025, M.negro), tubo([0, 1.66, 0.42], [0, 1.05, 0.42], 0.006, M.cromo), mover(EQ.asientoPolea(), 0, 0, 0.62)), 48, 10],
+  trx: () => [grupo(curva([[0, 0.95, 0], [-0.02, 0.8, 0], [-0.09, 0.4, 0], [-0.13, 0.12, 0]], 0.012, M.negro), curva([[0, 0.95, 0], [0.02, 0.8, 0], [0.09, 0.4, 0], [0.13, 0.12, 0]], 0.012, M.negro), malla(new T.TorusGeometry(0.035, 0.008, 10, 28), M.cromo, 0, 0.98, 0), ...[-1, 1].flatMap((q) => [curva([[q * 0.13, 0.13, 0], [q * 0.13 - 0.06, 0.02, 0], [q * 0.13 + 0.06, 0.02, 0]], 0.007, M.naranja, true), mover(giro(cil(0.018, 0.12, M.tapiz), 0, 0, 90), q * 0.13, 0.0, 0)]), caja(0.05, 0.1, 0.03, M.naranja, 0, 0.72, 0)), 14, 4],
+  prensa: () => [maquina(EQ.prensaBase(), mover(EQ.prensaPlaca(), 0, 0, 0.92)), 58, 16], extensora: () => [maquina(EQ.asiento({ h: 0.5 }), mover(EQ.rodilloMaq(), 0, 0.22, 0.42), tubo([0.24, 0.45, 0.2], [0.24, 0.22, 0.42], 0.018, M.blanco), tubo([-0.24, 0.45, 0.2], [-0.24, 0.22, 0.42], 0.018, M.blanco)), 48, 14],
+  femoral: () => [maquina(mover(EQ.banco({ h: 0.5 }), 0, 0, 0.1), mover(EQ.rodilloMaq(), 0, 0.58, -0.75), tubo([0.24, 0.44, -0.4], [0.24, 0.58, -0.75], 0.018, M.blanco), tubo([-0.24, 0.44, -0.4], [-0.24, 0.58, -0.75], 0.018, M.blanco), ...[-1, 1].map((q) => tubo([q * 0.18, 0.44, 0.5], [q * 0.18, 0.4, 0.68], 0.014, M.cromo))), 128, 18],
+  contractora: () => [maquina(EQ.asiento({ h: 0.5, alto: 0.75, ang: 2 }), caja(0.6, 0.06, 0.08, M.negro, 0, 1.62, -0.28), caja(0.07, 1.6, 0.07, M.negro, 0, 0.8, -0.34), ...[-1, 1].flatMap((q) => [tubo([q * 0.28, 1.6, -0.26], [q * 0.52, 1.24, 0.24], 0.02, M.blanco), mover(cil(0.024, 0.22, M.tapiz), q * 0.52, 1.13, 0.24)])), 30, 10],
+  cuerda: () => [grupo(curva([[-0.16, 0.2, 0], [-0.24, 0.0, 0.05], [-0.1, -0.14, 0.1], [0.16, -0.06, 0.05], [0.1, 0.1, 0], [-0.12, 0.04, -0.03], [-0.06, -0.17, 0], [0.24, -0.08, 0.02], [0.17, 0.2, 0]], 0.007, M.banda), mover(giro(cil(0.016, 0.14, M.negro), 0, 0, 20), -0.137, 0.265, 0), mover(giro(cil(0.016, 0.14, M.negro), 0, 0, 10), 0.156, 0.268, 0)), 12, 6],
+  cinta: () => [EQ.cinta(), 62, 16], bici: () => [grupo(EQ.bici(), mover(EQ.bielas(), 0, 0.32, 0.05)), 66, 10], remo_erg: () => [grupo(EQ.remoErg(), EQ.asientoErg()), 58, 18], eliptica: () => [grupo(EQ.eliptica(), ...[-1, 1].flatMap((q) => [redondo(0.13, 0.03, 0.34, M.tapiz, q * 0.12, 0.26 - q * 0.05, -0.1 + q * 0.2, 0.012), tubo([q * 0.1, 0.36, 0.72], [q * 0.12, 0.24 - q * 0.05, -0.1 + q * 0.2], 0.018, M.blanco), tubo([q * 0.27, 0.5, 0.6], [q * 0.27, 1.4, 0.38 - q * 0.1], 0.018, M.blanco), tubo([q * 0.27, 1.2, 0.43 - q * 0.08], [q * 0.27, 1.45, 0.37 - q * 0.1], 0.024, M.tapiz)])), 60, 10],
+  banda: () => [curva([[-0.3, 0.1, 0], [-0.15, 0.16, 0.05], [0, 0.04, 0.02], [0.16, 0.13, -0.04], [0.31, 0.03, 0], [0.18, -0.08, 0.05], [0, -0.03, -0.02], [-0.17, -0.1, 0.03], [-0.33, -0.02, 0]], 0.014, M.banda, true), 10, 26],
+  minibanda: () => [grupo(...[[M.rojo, -0.13, 0], [M.azul, 0.05, 0.05], [M.naranja, 0.2, -0.02]].map(([m, x, z], i) => { const g = new T.CylinderGeometry(0.1, 0.1, 0.055, 48, 1, true), q = m.clone(); q.side = T.DoubleSide; const o = malla(g, q, x, 0, z); return giro(plana(o, 1.05, 1, 0.75), 12 * i, 20 * i); })), 10, 34],
+  fitball: () => [EQ.fitball(), 30, 14], rueda: () => [EQ.rueda(), 38, 16], rodillo: () => [EQ.rodillo(), 34, 22],
+  botellas: () => [grupo(mover(EQ.botella(), -0.07, 0.1, 0), mover(EQ.botella(), 0.07, 0.1, 0.05)), 20, 8], mochila: () => [giro(EQ.mochila(), 0, 180), 28, 8], toalla: () => [grupo(...[0, 1, 2].map((k) => giro(redondo(0.36 - k * 0.01, 0.24 - k * 0.01, 0.04, k === 1 ? M.agua : M.crema, 0, k * 0.044, 0, 0.018), 90))), 30, 28],
+};
+
+export const EQUIPO_3D = Object.keys(MODELOS);
 
 /* ---------- visor ---------- */
 export class Visor {
@@ -377,6 +441,12 @@ export class Visor {
     this.ejercicio({ k: [pose], az, elv }, {}); this.fig.resaltar(mapa, col); this.render();
   }
 
+  /** muestra solo un elemento de equipamiento (para generar su imagen) */
+  objeto(id) {
+    const [m, az, elv] = MODELOS[id](); this.eq.clear(); this.mov = []; this.fig.obj.visible = false; this.eq.add(m); this.an = this.an || {};
+    this.az = az; this.elv = elv; this.zoom = 1; this.caja = new T.Box3().setFromObject(m); this.caja.getCenter(this.centro); this.zoom = 0.97; this.render(); this.fig.obj.visible = true;
+  }
+
   _montar(lista) {
     this.eq.clear(); this.mov = [];
     for (const e of lista) {
@@ -389,8 +459,30 @@ export class Visor {
         const m = EQ[tipo](); this.eq.add(m); this.mov.push(() => { const a = this.fig.agarre('L').c, b = this.fig.agarre('R').c; if (o.en) { const p = this.fig.pos('chest').clone().add(V(o.en).applyQuaternion(this.fig.Q[this.fig.i.chest])); m.position.copy(p); m.quaternion.setFromUnitVectors(V(0, 1, 0), V(1, 0, 0)); } else if (o.cadera) { m.position.copy(this.fig.pos('hips')).add(V(o.cadera)); m.quaternion.setFromUnitVectors(V(0, 1, 0), V(1, 0, 0)); } else { m.position.copy(a).lerp(b, 0.5); m.quaternion.setFromUnitVectors(V(0, 1, 0), a.sub(b).normalize()); } });
       } else if (tipo === 'pesaRusa') {
         const m = EQ.pesaRusa(); this.eq.add(m); this.mov.push(() => { const a = this.fig.agarre('L'), b = this.fig.agarre('R'); m.position.copy(a.c).lerp(b.c, 0.5); const d = this.fig.pos('handL').clone().add(this.fig.pos('handR')).sub(this.fig.pos('uarmL')).sub(this.fig.pos('uarmR')).normalize(); m.quaternion.setFromUnitVectors(V(0, -1, 0), d); });
+      } else if (tipo === 'entre') { // objeto sujeto con las dos manos
+        const m = EQ[o.obj](o); this.eq.add(m); this.mov.push(() => { const a = this.fig.agarre('L').c, b = this.fig.agarre('R').c; m.position.copy(a).lerp(b, 0.5); if (o.suelo) m.position.y = o.suelo; if (o.eje === 'caras') m.quaternion.setFromUnitVectors(V(0, 0, 1), a.sub(b).normalize()); else if (o.eje === 'manos') m.quaternion.setFromUnitVectors(V(0, 1, 0), a.sub(b).normalize()); else if (o.eje === 'antebrazo') { const d = this.fig.pos('handL').clone().add(this.fig.pos('handR')).sub(this.fig.pos('farmL')).sub(this.fig.pos('farmR')).normalize(); m.quaternion.setFromUnitVectors(V(0, 0, 1), d); } });
+      } else if (tipo === 'espalda') { // sujeto al tronco
+        const m = EQ[o.obj](o), k = this.fig.i.chest; this.eq.add(m); this.mov.push(() => { m.position.copy(this.fig.P[k]).add(V(o.en || [0, 0.1, -0.165]).applyQuaternion(this.fig.Q[k])); m.quaternion.copy(this.fig.Q[k]); });
+      } else if (tipo === 'tobilleras') {
+        for (const s of ['L', 'R']) { const m = EQ.tobillera(); this.eq.add(m); this.mov.push(() => { const A = this.fig.pos('shin' + s), B = this.fig.pos('foot' + s); m.position.copy(A).lerp(B, 0.84); m.quaternion.setFromUnitVectors(V(0, 0, 1), B.clone().sub(A).normalize()); }); }
+      } else if (tipo === 'minibanda') { // alrededor de los muslos, sobre las rodillas
+        const g = [0, 1].map(() => { const m = malla(new T.BoxGeometry(1, 0.05, 0.006), M.rojo); this.eq.add(m); return m; }), an = ['L', 'R'].map(() => { const m = plana(malla(new T.TorusGeometry(0.082, 0.006, 8, 32), M.rojo), 1, 1, 4); this.eq.add(m); return m; });
+        this.mov.push(() => { const F = this.fig, pt = (s) => F.pos('thigh' + s).clone().lerp(F.pos('shin' + s), 0.8), A = pt('L'), B = pt('R'), m = F.pos('shinL').clone().add(F.pos('shinR')).sub(F.pos('thighL')).sub(F.pos('thighR')).normalize(), x = A.clone().sub(B).normalize(), z = x.clone().cross(m).normalize();
+          an.forEach((q, i) => { const s = i ? 'R' : 'L'; q.position.copy(i ? B : A); q.quaternion.setFromUnitVectors(V(0, 0, 1), F.pos('shin' + s).clone().sub(F.pos('thigh' + s)).normalize()); });
+          g.forEach((q, i) => { q.position.copy(A).lerp(B, 0.5).addScaledVector(z, i ? -0.083 : 0.083); q.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x, m.clone().negate(), z)); q.scale.x = A.distanceTo(B); }); });
+      } else if (tipo === 'enPies') { // se mueve con los pies: placa, balón, rodillo de máquina, toalla
+        const m = EQ[o.obj](o); this.eq.add(m); this.mov.push(() => { const p = this.fig.pos('footL').clone().add(this.fig.pos('footR')).multiplyScalar(0.5), d = V(o.d || [0, 0, 0]); if (o.gira) { const a = this.fig.pos('shinL'), e = this.fig.pos('footL'), v = e.clone().sub(a).normalize(); p.addScaledVector(v, -0.07).addScaledVector(V(1, 0, 0).cross(v), o.gira); } if (o.y !== undefined) p.y = o.y; m.position.copy(p).add(d); if (o.rx) m.rotation.x = o.rx * RAD; });
+      } else if (tipo === 'enCadera') {
+        const m = EQ[o.obj](o); this.eq.add(m); this.mov.push(() => { m.position.z = this.fig.pos('hips').z; });
+      } else if (tipo === 'bielas') {
+        const m = EQ.bielas(); m.position.copy(V(o.p)); this.eq.add(m); this.mov.push(() => { const p = this.fig.pos('footL'); m.rotation.x = Math.atan2(p.z - 0.01 - o.p[2], p.y - 0.055 - o.p[1]); });
+      } else if (tipo === 'palancas') { // empuñaduras de máquina: de un punto alto o bajo a cada mano
+        for (const s of ['L', 'R']) { const g = s === 'L' ? 1 : -1, m = malla(new T.CylinderGeometry(0.018, 0.018, 1, 12), M.blanco), h = cil(0.02, 0.17, M.tapiz); this.eq.add(m, h); this.mov.push(() => { const q = this.fig.agarre(s), A = V(o.de[0] * g, o.de[1], o.de[2]), B = q.c.clone().add(V(0, o.pasa ?? 0.09, 0)); m.scale.y = A.distanceTo(B); orientar(m, A, B); h.position.copy(q.c); }); }
+        if (o.pedales) for (const s of ['L', 'R']) { const c = redondo(0.13, 0.03, 0.34, M.tapiz, 0, 0, 0, 0.012), r = malla(new T.CylinderGeometry(0.018, 0.018, 1, 12), M.blanco); this.eq.add(c, r); this.mov.push(() => { const p = this.fig.pos('foot' + s); c.position.copy(p).add(V(0, -0.088, 0.07)); const A = V(p.x * 0.8, 0.36, 0.72), B = c.position.clone().add(V(0, -0.03, 0)); r.scale.y = A.distanceTo(B); orientar(r, A, B); }); }
+      } else if (tipo === 'toallaPie') { // de las manos al pie más alto
+        for (const s of ['L', 'R']) { const m = malla(new T.BoxGeometry(0.05, 1, 0.012), M.crema); this.eq.add(m); this.mov.push(() => { const a = this.fig.agarre(s).c, l = this.fig.pos('toeL'), r = this.fig.pos('toeR'), B = l.y > r.y ? l : r; m.scale.y = a.distanceTo(B); orientar(m, a, B); }); }
       } else if (tipo === 'cable' || tipo === 'banda') { // desde un punto fijo (o el pie) a las manos
-        const f = o.r || (tipo === 'banda' ? 0.008 : 0.004), mt = tipo === 'banda' ? M.banda : M.cromo;
+        const f = o.r || (tipo === 'banda' ? 0.008 : 0.004), mt = o.mat ? M[o.mat] : tipo === 'banda' ? M.banda : M.cromo;
         const ls = o.manos === 'entre' ? [0] : o.junto ? [0] : [0, 1];
         for (const k of ls) {
           const m = malla(new T.CylinderGeometry(f, f, 1, 8), mt); this.eq.add(m);
