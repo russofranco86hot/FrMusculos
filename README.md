@@ -2,6 +2,7 @@
 
 Aplicación de entrenamiento y alimentación, en español y sin conexión. Una figura 3D hace cada ejercicio y pinta los músculos que trabaja.
 
+- **Avisos**: eliges los días de entrenamiento y, si quieres, una franja horaria; la app avisa al empezar y se calla si ya entrenaste.
 - **Hoy**: plan semanal según objetivo, nivel, días y equipo, con la próxima sesión lista.
 - **Entrenar**: creador por lugar, tipo, zona, duración, dificultad y descanso; 33 elementos de equipamiento con imagen; biblioteca de 120 ejercicios con músculos, pasos, errores, respiración y consejo; rutinas propias.
 - **Sesión guiada**: demostración 3D, series, descansos, cargas sugeridas y voz.

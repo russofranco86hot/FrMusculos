@@ -159,10 +159,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void despierta(boolean si) {
             runOnUiThread(() -> { if (si) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); });
         }
-        @JavascriptInterface public void recordatorio(String h) {
+        @JavascriptInterface public void avisos(boolean si, String dias, String de, String a, String libre) {
+            Recordatorio.guardar(MainActivity.this, si, dias, de, a, libre);
+        }
+        @JavascriptInterface public void permisoAvisos() {
             runOnUiThread(() -> {
-                Recordatorio.guardar(MainActivity.this, h);
-                if (!h.isEmpty() && Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
                     requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 3);
             });
         }

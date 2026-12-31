@@ -30,28 +30,67 @@ const evitarUI = (p, a) => {
   ${sin.length ? `<div class="nota" style="margin-top:12px">${ic('alerta')}<span>Con estas restricciones no quedan recetas para: ${sin.join(', ')}. Quita alguna para completar el menú.</span></div>` : ''}`;
 };
 
+/* ================= días, horario y avisos ================= */
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const lista = (l) => l.length > 1 ? `${l.slice(0, -1).join(', ')} y ${l.at(-1)}` : l[0];
+const plural = (d) => (d.endsWith('s') ? d : d + 's'), rango = (f) => `${f.de} a ${f.a}`;
+/** sirve para la bienvenida (N) y para los ajustes (perfil) */
+const horarioUI = (p, avisos) => {
+  const d = L.diasDe(p), f = p.franja;
+  return `<h2>Días</h2><div class="diasS">${[1, 2, 3, 4, 5, 6, 0].map((x) => `<button class="chip ${d.includes(x) ? 'on' : ''}" data-a="hoDia" data-v="${x}" aria-pressed="${d.includes(x)}" aria-label="${DIAS[x]}">${DIAS[x][0].toUpperCase() + DIAS[x].slice(1, 3)}</button>`).join('')}</div>
+  <h2>Franja horaria (opcional)</h2><div class="franjas">${[['', 'Sin horario', 'Cualquier hora'], ...Object.entries(L.FRANJAS).map(([k, [n, a, b]]) => [k, n, `${a} a ${b}`]), ['propia', 'Otra', f?.id === 'propia' ? rango(f) : 'Elige las horas']].map(([k, n, t]) => `<button class="op ${(f?.id || '') === k ? 'on' : ''}" data-a="hoFr" data-v="${k}" aria-pressed="${(f?.id || '') === k}"><span class="x"><h3>${n}</h3><small>${t}</small></span></button>`).join('')}</div>
+  ${f?.id === 'propia' ? `<div class="g2"><label class="c"><span>Desde</span><input type="time" id="hDe" value="${f.de}"></label><label class="c"><span>Hasta</span><input type="time" id="hA" value="${f.a}"></label></div>` : ''}
+  <h2>Avisos</h2><div class="t" style="padding:4px 16px">${interruptor('hoAv', avisos, 'Avisarme cuando toca entrenar', avisos ? `Los ${lista(d.map((x) => plural(DIAS[x])))} a las ${f?.de || L.HORA_BASE}` : 'Desactivado')}</div>
+  <p class="sub">${nativo?.avisos ? 'Si ese día ya entrenaste, no te avisamos. Para ahorrar batería, Android puede retrasar el aviso unos minutos.' : 'Los avisos llegan solo con la app instalada en Android.'}</p>`;
+};
+const hoGuarda = () => { if (!N) { S.hoy = null; guardar(); } pintar(); };
+const horarioTras = () => {
+  const p = N || S.perfil, a = $('#hDe'), b = $('#hA'); if (!a) return;
+  a.onchange = () => { if (a.value) p.franja = { id: 'propia', de: a.value, a: p.franja.a > a.value ? p.franja.a : L.masHoras(a.value, 2) }; hoGuarda(); };
+  b.onchange = () => { if (b.value > p.franja.de) p.franja = { ...p.franja, a: b.value }; else aviso('La hora final debe ser posterior a la inicial'); hoGuarda(); };
+};
+VISTAS.horario = () => ({ h: titulo('Días y horario') + horarioUI(S.perfil, S.ajustes.avisos), tras: horarioTras, pie: `<button class="b" data-a="atras">Listo</button>` });
+Object.assign(ACC, {
+  hoDia: (d) => { const p = N || S.perfil, v = +d.v, l = L.diasDe(p), q = l.includes(v) ? l.filter((x) => x !== v) : [...l, v]; if (q.length < 2) return aviso('Elige al menos 2 días'); if (q.length > 6) return aviso('Deja al menos un día de descanso'); p.diasSem = q; p.dias = q.length; if (!N) S.cre = null; hoGuarda(); },
+  hoFr: (d) => { const p = N || S.perfil, f = L.FRANJAS[d.v]; p.franja = f ? { id: d.v, de: f[1], a: f[2] } : d.v ? { id: 'propia', de: p.franja?.de || '18:00', a: p.franja?.a || '20:00' } : null; hoGuarda(); },
+  hoIni: () => { S.perfil.diasSem = L.diasDe(); S.ajustes.avisos = true; guardar(); ir('horario'); nativo?.permisoAvisos?.(); },
+  hoAv: () => { const o = N || S.ajustes; o.avisos = !o.avisos; hoGuarda(); if (!N && o.avisos) nativo?.permisoAvisos?.(); },
+});
+/** pasa a Android los días, las horas y si ya se entrenó; solo cuando algo cambia */
+let enviado = '';
+const sincAvisos = () => {
+  if (!nativo?.avisos) return;
+  const p = S.perfil, f = p?.franja, v = p ? [!!S.ajustes.avisos, L.diasDe(p).join(''), f?.de || L.HORA_BASE, f?.a || '', L.libreHasta()] : [false, '', '', '', ''], t = v.join('|');
+  if (t !== enviado) { enviado = t; nativo.avisos(...v); }
+};
+const cuando = (s) => { // qué día toca, para la pantalla de hoy
+  const f = s && L.proximoDia(), q = S.perfil.franja, h = q ? `, de ${rango(q)}` : ''; if (!f) return '';
+  return `<p class="sub f" style="margin:-6px 0 14px">${ic('campana')}<span>${f === iso() ? 'Hoy toca entrenar' : `${L.libreHasta() ? 'Te toca' : 'Hoy descansas. Te toca'} ${f === masDias(iso(), 1) ? 'mañana' : 'el ' + DIAS[deIso(f).getDay()]}`}${h}</span></p>`;
+};
+
 /* ================= bienvenida ================= */
 let N = null;
 VISTAS.bienvenida = (p) => {
-  N ??= { sexo: 'm', edad: 30, altura: 172, peso: 74, meta: 'tonificar', nivel: 0, dias: 3, min: 30, equipo: [], dieta: 'todo', evitar: [], evitarMas: [], nombre: '' };
-  const n = p.n || 0, cab = (t, d) => `<div class="barra"><button class="redondo" data-a="bvAtras" aria-label="Atrás">${ic('atras')}</button><div class="x" style="flex:1">${barra(n, 5)}</div></div><h1 style="margin:8px 0 6px">${t}</h1><p class="sub" style="margin-bottom:18px;font-size:16px">${d}</p>`;
+  N ??= { sexo: 'm', edad: 30, altura: 172, peso: 74, meta: 'tonificar', nivel: 0, dias: 3, diasSem: [1, 3, 5], franja: null, avisos: true, min: 30, equipo: [], dieta: 'todo', evitar: [], evitarMas: [], nombre: '' };
+  const n = p.n || 0, cab = (t, d) => `<div class="barra"><button class="redondo" data-a="bvAtras" aria-label="Atrás">${ic('atras')}</button><div class="x" style="flex:1">${barra(n, 6)}</div></div><h1 style="margin:8px 0 6px">${t}</h1><p class="sub" style="margin-bottom:18px;font-size:16px">${d}</p>`;
   const op = (a, v, act, t, d, i) => `<button class="op ${act ? 'on' : ''}" data-a="${a}" data-v="${v}" aria-pressed="${!!act}">${i ? ic(i, 'gr') : ''}<span class="x"><h3>${t}</h3>${d ? `<small>${d}</small>` : ''}</span></button>`;
   const sig = `<button class="b" data-a="bvSig">Continuar</button>`;
   if (!n) return { h: `<div class="entrada"><div class="ft">${img('portada')}</div><h1 style="font-size:44px">FrMúsculos</h1><p style="font-size:18px;color:var(--t2);margin:8px 0 22px">Entrena viendo qué músculo trabaja en cada movimiento, con un plan de ejercicios y de comidas hecho para ti.</p></div>`, pie: `<button class="b" data-a="bvSig">Empezar</button><button class="b s" style="margin-top:10px" data-a="importar">Tengo una copia guardada</button>` };
   if (n === 1) return { h: cab('¿Cuál es tu objetivo?', 'Ajusta los entrenamientos y las calorías.') + Object.entries(META).map(([k, [t, d, i]]) => op('bvPon', 'meta:' + k, N.meta === k, t, d, i)).join(''), pie: sig };
   if (n === 2) return { h: cab('Sobre ti', 'Sirve para calcular tus calorías y cargas. Se guarda solo en tu dispositivo.') + `<label class="c"><span>Nombre (opcional)</span><input type="text" id="q_nombre" maxlength="24" value="${esc(N.nombre)}" autocomplete="off"></label><label class="c"><span>Sexo biológico, para la fórmula de calorías</span></label><div class="chips" style="margin:-8px 0 16px">${chips([['sexo:m', 'Hombre'], ['sexo:f', 'Mujer']], 'sexo:' + N.sexo, 'bvPon')}</div><div class="g2"><label class="c"><span>Edad</span><input type="number" inputmode="numeric" id="q_edad" value="${N.edad}"></label><label class="c"><span>Altura (cm)</span><input type="number" inputmode="numeric" id="q_altura" value="${N.altura}"></label></div><label class="c"><span>Peso (kg)</span><input type="number" inputmode="decimal" step="0.1" id="q_peso" value="${N.peso}"></label>`, pie: sig };
-  if (n === 3) return { h: cab('Tu nivel y tu tiempo', 'Puedes cambiarlo cuando quieras.') + NIV.map(([k, t, d]) => op('bvPon', 'nivel:' + k, N.nivel === +k, t, d)).join('') + `<h2>Días por semana</h2><div class="chips">${chips([2, 3, 4, 5, 6].map((x) => ['dias:' + x, x]), 'dias:' + N.dias, 'bvPon')}</div><h2>Minutos por sesión</h2><div class="chips">${chips([10, 15, 20, 30, 45, 60].map((x) => ['min:' + x, x]), 'min:' + N.min, 'bvPon')}</div>`, pie: sig };
-  if (n === 4) return { h: cab('¿Qué equipo tienes?', 'Si no tienes nada, sigue: hay más de 40 ejercicios sin equipo.') + `<button class="chip ${GIMNASIO.every((k) => N.equipo.includes(k)) ? 'on' : ''}" data-a="bvGim">${ic('edificio')}Voy al gimnasio: tengo todo</button>` + losetas(N.equipo, 'bvPon', 'equipo:'), pie: sig };
+  if (n === 3) return { h: cab('Tu nivel y tu tiempo', 'Puedes cambiarlo cuando quieras.') + NIV.map(([k, t, d]) => op('bvPon', 'nivel:' + k, N.nivel === +k, t, d)).join('') + `<h2>Minutos por sesión</h2><div class="chips">${chips([10, 15, 20, 30, 45, 60].map((x) => ['min:' + x, x]), 'min:' + N.min, 'bvPon')}</div>`, pie: sig };
+  if (n === 4) return { h: cab('¿Cuándo vas a entrenar?', 'Elige de 2 a 6 días. El resto descansas.') + horarioUI(N, N.avisos), pie: sig, tras: horarioTras };
+  if (n === 5) return { h: cab('¿Qué equipo tienes?', 'Si no tienes nada, sigue: hay más de 40 ejercicios sin equipo.') + `<button class="chip ${GIMNASIO.every((k) => N.equipo.includes(k)) ? 'on' : ''}" data-a="bvGim">${ic('edificio')}Voy al gimnasio: tengo todo</button>` + losetas(N.equipo, 'bvPon', 'equipo:'), pie: sig };
   return { h: cab('Tu alimentación', 'Las recetas respetan lo que elijas aquí.') + Object.entries(DIETAS).map(([k, d]) => op('bvPon', 'dieta:' + k, N.dieta === k, d.n)).join('') + `<h2>Evitar</h2>${evitarUI(N, 'bvPon')}<p class="sub" style="margin-top:22px">FrMúsculos ofrece orientación general y no sustituye a un profesional de la salud. Si tienes una lesión, una enfermedad, una alergia grave o estás embarazada, consulta antes de empezar.</p>`, pie: `<button class="b" data-a="bvFin">Crear mi plan</button>` };
 };
 const leerBv = () => { for (const k of ['nombre', 'edad', 'altura', 'peso']) { const e = $('#q_' + k); if (e) N[k] = k === 'nombre' ? e.value.trim() : parseFloat(e.value.replace(',', '.')); } };
 const valido = (o) => (!(o.edad >= 13 && o.edad <= 95) ? 'Escribe una edad entre 13 y 95' : !(o.altura >= 120 && o.altura <= 230) ? 'Escribe una altura entre 120 y 230 cm' : !(o.peso >= 30 && o.peso <= 300) ? 'Escribe un peso entre 30 y 300 kg' : '');
 Object.assign(ACC, {
-  bvPon: (d) => { leerBv(); const [k, v] = d.v.split(':'); if (Array.isArray(N[k])) N[k] = N[k].includes(v) ? N[k].filter((x) => x !== v) : [...N[k], v]; else N[k] = ['nivel', 'dias', 'min'].includes(k) ? +v : v; pintar(); },
+  bvPon: (d) => { leerBv(); const [k, v] = d.v.split(':'); if (Array.isArray(N[k])) N[k] = N[k].includes(v) ? N[k].filter((x) => x !== v) : [...N[k], v]; else N[k] = ['nivel', 'min'].includes(k) ? +v : v; pintar(); },
   bvGim: () => { N.equipo = GIMNASIO.every((k) => N.equipo.includes(k)) ? [] : [...new Set([...N.equipo, ...GIMNASIO])]; pintar(); },
   bvSig: () => { leerBv(); const p = pila.at(-1).p; if (p.n === 2) { const e = valido(N); if (e) return aviso(e); } p.n = (p.n || 0) + 1; pintar(false); $('.vista').scrollTop = 0; },
   bvAtras: () => { leerBv(); pila.at(-1).p.n--; pintar(false); },
-  bvFin: () => { S.perfil = { ...N, semilla: Math.random().toString(36).slice(2, 7) }; S.pesos = [{ f: iso(), kg: N.peso }]; S.plan = { inicio: iso() }; S.cre = null; guardar(); N = null; tab('hoy'); aviso('Tu plan está listo'); },
+  bvFin: () => { const { avisos, ...per } = N; S.ajustes.avisos = avisos; S.perfil = { ...per, semilla: Math.random().toString(36).slice(2, 7) }; S.pesos = [{ f: iso(), kg: N.peso }]; S.plan = { inicio: iso() }; S.cre = null; N = null; guardar(); tab('hoy'); aviso('Tu plan está listo'); if (avisos) nativo?.permisoAvisos?.(); },
 });
 
 /* ================= hoy ================= */
@@ -60,11 +99,12 @@ VISTAS.hoy = () => {
   if (!S.perfil) { queueMicrotask(() => { pila.length = 0; pila.push({ v: 'bienvenida', p: {} }); pintar(false); }); return ''; }
   const p = S.perfil, h = iso(), lu = L.lunes(), hechos = L.hechosSemana(), s = L.sesionHoy(), nut = L.objetivos(), c = L.consumido(h), hizoHoy = hechos.some((x) => x.f === h && x.plan != null);
   const des = Object.entries(S.desafios).filter(([k, v]) => L.DESAFIOS[k] && v.d.length < L.DESAFIOS[k].dias);
-  const dias = Array.from({ length: 7 }, (_, i) => { const d = masDias(lu, i), si = hechos.some((x) => x.f === d); return `<div class="${d === h ? 'hoy' : ''} ${si ? 'si' : ''}">${DS[deIso(d).getDay()]}<b>${si ? ic('ok', 'ch') : deIso(d).getDate()}</b></div>`; }).join('');
+  const dias = Array.from({ length: 7 }, (_, i) => { const d = masDias(lu, i), si = hechos.some((x) => x.f === d), to = !si && d >= h && L.diasDe().includes(deIso(d).getDay()); return `<div class="${d === h ? 'hoy' : ''} ${si ? 'si' : to ? 'toca' : ''}">${DS[deIso(d).getDay()]}<b>${si ? ic('ok', 'ch') : deIso(d).getDate()}</b></div>`; }).join('');
   const ult = S.historial.filter((x) => x.sens).slice(-2), aj = ult.length === 2 && ult.every((x) => x.sens === ult[0].sens) && S.ajusteVisto !== ult[1].t ? (ult[0].sens === 'facil' && p.nivel < 2 ? 1 : ult[0].sens === 'duro' && p.nivel > 0 ? -1 : 0) : 0;
   const prox = L.menu(h).find((x) => !x.ok);
   return `<div class="barra"><div class="x" style="flex:1"><h1>Hola${p.nombre ? ', ' + esc(p.nombre) : ''}</h1><small>Semana ${L.semanaPlan()} de tu plan${(L.semanaPlan() - 1) % 4 === 3 ? ' · descarga' : ''}</small></div><button class="redondo" data-a="ir" data-v="mapa" aria-label="Recuperación muscular">${ic('cuerpo')}</button><button class="redondo" data-a="ir" data-v="ajustes" aria-label="Ajustes">${ic('ajustes')}</button></div>
   <div class="segs">${Array.from({ length: p.dias }, (_, i) => `<i class="${i < hechos.length ? 'si' : ''}"></i>`).join('')}</div><small>${Math.min(hechos.length, p.dias)} de ${p.dias} entrenamientos esta semana</small><div class="semana">${dias}</div>
+  ${p.diasSem ? cuando(s) : `<button class="t f" data-a="hoIni" style="display:flex">${ic('campana', 'gr')}<span class="x"><h3>Elige tus días de entrenamiento</h3><small>Te avisaremos cuando toque</small></span>${ic('der')}</button>`}
   ${enCurso() ? `<button class="t f" data-a="continuar" style="background:#26376f;display:flex">${ic('play', 'gr')}<span class="x"><h3>Continuar sesión</h3><small style="color:#d4dbea">${esc(S.curso.s.n)} · serie ${S.curso.n + 1} de ${S.curso.pasos.length}</small></span>${ic('der')}</button>` : ''}
   ${aj ? `<div class="t"><h3>${aj > 0 ? 'Tus dos últimas sesiones fueron fáciles' : 'Tus dos últimas sesiones fueron muy duras'}</h3><p class="sub" style="margin:4px 0 12px">¿${aj > 0 ? 'Subimos' : 'Bajamos'} el nivel a ${NIV[p.nivel + aj][1].toLowerCase()}?</p><div class="g2"><button class="b s p" data-a="ajNo">Ahora no</button><button class="b p" data-a="ajSi" data-n="${aj}">${aj > 0 ? 'Subir' : 'Bajar'}</button></div></div>` : ''}
   ${s ? tarjetaS(s) : `<div class="t f">${ic('trofeo', 'gr')}<span class="x"><h3>Meta semanal cumplida</h3><small>Descansa, estira o crea un extra. El lunes sigue tu plan.</small></span></div>`}
@@ -304,21 +344,18 @@ VISTAS.semana = () => {
 const ALIAS = 'russofranco86.mp';
 VISTAS.ajustes = () => {
   const p = S.perfil, a = S.ajustes, fil = (k, n, v, i) => `<button class="lej" data-a="ajEd" data-v="${k}">${ic(i)}<span class="x"><h3>${n}</h3></span><span class="sub" style="text-align:right">${v}</span>${ic('der', 'ch')}</button>`;
-  return titulo('Ajustes') + `<h2 style="margin-top:0">Tu plan</h2><div class="t" style="padding:4px 16px">${fil('meta', 'Objetivo', META[p.meta][0], 'trofeo')}${fil('nivel', 'Nivel', NIV[p.nivel][1], 'velocidad')}${fil('dias', 'Días por semana', p.dias, 'hoy')}${fil('min', 'Minutos por sesión', p.min, 'reloj')}${fil('datos', 'Datos personales', `${p.edad} años, ${p.altura} cm`, 'perfil')}<button class="lej" data-a="ir" data-v="equipo">${ic('pesa')}<span class="x"><h3>Equipo</h3></span><span class="sub">${p.equipo.length || 'Ninguno'}</span>${ic('der', 'ch')}</button><button class="lej" data-a="ir" data-v="dieta">${ic('comida')}<span class="x"><h3>Alimentación</h3></span><span class="sub">${DIETAS[p.dieta].n}</span>${ic('der', 'ch')}</button></div>
+  return titulo('Ajustes') + `<h2 style="margin-top:0">Tu plan</h2><div class="t" style="padding:4px 16px">${fil('meta', 'Objetivo', META[p.meta][0], 'trofeo')}${fil('nivel', 'Nivel', NIV[p.nivel][1], 'velocidad')}<button class="lej" data-a="ir" data-v="horario">${ic('campana')}<span class="x"><h3>Días, horario y avisos</h3><small>${L.diasDe().map((x) => DIAS[x].slice(0, 3)).join(', ')}${p.franja ? ' · ' + rango(p.franja) : ''}</small></span>${ic('der', 'ch')}</button>${fil('min', 'Minutos por sesión', p.min, 'reloj')}${fil('datos', 'Datos personales', `${p.edad} años, ${p.altura} cm`, 'perfil')}<button class="lej" data-a="ir" data-v="equipo">${ic('pesa')}<span class="x"><h3>Equipo</h3></span><span class="sub">${p.equipo.length || 'Ninguno'}</span>${ic('der', 'ch')}</button><button class="lej" data-a="ir" data-v="dieta">${ic('comida')}<span class="x"><h3>Alimentación</h3></span><span class="sub">${DIETAS[p.dieta].n}</span>${ic('der', 'ch')}</button></div>
   <h2>Durante la sesión</h2><div class="t" style="padding:4px 16px">${interruptor('ajVoz', a.voz, 'Guía por voz', 'Anuncia ejercicios, descansos y cambios')}<div class="sep"></div>${interruptor('ajSon', a.sonido, 'Pitidos', 'Cuenta atrás y avisos')}<div class="sep"></div>${interruptor('ajVib', a.vibrar, 'Vibración')}</div>
-  ${nativo?.recordatorio ? `<h2>Recordatorio</h2><div class="t"><label class="f"><span class="x">Avisarme cada día a las</span><input type="time" id="hRec" value="${a.aviso}" style="width:130px"></label>${a.aviso ? '<button class="b s p" style="width:100%;margin-top:12px" data-a="recNo">Quitar recordatorio</button>' : ''}</div>` : ''}
   <h2>Tus datos</h2><div class="t" style="padding:4px 16px"><button class="lej" data-a="exportar">${ic('bajar')}<span class="x"><h3>Guardar copia</h3><small>Para cambiar de móvil o reinstalar</small></span></button><button class="lej" data-a="importar">${ic('subir')}<span class="x"><h3>Restaurar copia</h3></span></button><button class="lej" data-a="borrar" style="color:#ff8b7a">${ic('basura')}<span class="x"><h3>Borrar todo</h3></span></button></div>
   <h2>Acerca de</h2><div class="t">${nativo?.version ? `<p style="margin-bottom:10px">Versión ${esc(nativo.version())}</p>` : ''}<p class="sub">Todo se guarda en tu dispositivo: sin cuentas, sin anuncios y sin conexión.</p><p class="sub" style="margin-top:10px">Orientación general para adultos sanos. Detente si sientes dolor, mareo o presión en el pecho, y consulta a un profesional si tienes dudas.</p><p class="sub" style="margin-top:10px">Figura 3D: MakeHuman (CC0). Motor 3D: three.js (MIT). Iconos: Lucide (ISC). Tipografía: Barlow (OFL).</p></div>
   <div class="t"><h3 style="display:flex;align-items:center;gap:10px">${ic('cafe')}Dona un café</h3><p class="sub" style="margin-top:6px">Si la app te sirve, puedes invitarme un café por Mercado Pago con este alias:</p><p style="margin:12px 0;font-size:20px;font-weight:600;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere">${ALIAS}</p><button class="b" data-a="copiarAlias">${ic('copiar')}Copiar alias</button></div>`;
 };
-VISTAS.ajustes = ((f) => () => ({ h: f(), tras: () => { const e = $('#hRec'); if (e) e.onchange = () => { S.ajustes.aviso = e.value; guardar(); nativo.recordatorio(e.value); pintar(); aviso('Te avisaremos a las ' + e.value); }; } }))(VISTAS.ajustes);
-const opc = { meta: ['Objetivo', Object.entries(META).map(([k, v]) => [k, v[0]])], nivel: ['Nivel', NIV.map((x) => [x[0], x[1]])], dias: ['Días por semana', [2, 3, 4, 5, 6].map((x) => [x, x])], min: ['Minutos por sesión', [10, 15, 20, 30, 45, 60].map((x) => [x, x])] };
+const opc = { meta: ['Objetivo', Object.entries(META).map(([k, v]) => [k, v[0]])], nivel: ['Nivel', NIV.map((x) => [x[0], x[1]])], min: ['Minutos por sesión', [10, 15, 20, 30, 45, 60].map((x) => [x, x])] };
 Object.assign(ACC, {
   ajEd: (d) => { const p = S.perfil; if (d.v === 'datos') return hoja(`<h2>Datos personales</h2><label class="c"><span>Nombre</span><input type="text" id="a_n" maxlength="24" value="${esc(p.nombre)}"></label><div class="g2"><label class="c"><span>Edad</span><input type="number" id="a_e" value="${p.edad}"></label><label class="c"><span>Altura (cm)</span><input type="number" id="a_a" value="${p.altura}"></label></div><label class="c"><span>Sexo biológico</span><select id="a_s"><option value="m" ${p.sexo === 'm' ? 'selected' : ''}>Hombre</option><option value="f" ${p.sexo === 'f' ? 'selected' : ''}>Mujer</option></select></label><button class="b" data-a="ajDatos">Guardar</button>`); const [t, l] = opc[d.v]; hoja(`<h2>${t}</h2>${l.map(([k, n]) => `<button class="op ${String(p[d.v]) === String(k) ? 'on' : ''}" style="background:var(--s2)" data-a="ajPon" data-k="${d.v}" data-v="${k}"><h3>${n}</h3></button>`).join('')}`); },
   ajPon: (d) => { S.perfil[d.k] = d.k === 'meta' ? d.v : +d.v; S.hoy = null; S.cre = null; guardar(); cerrarHoja(); pintar(); aviso('Plan actualizado'); },
   ajDatos: () => { const p = S.perfil, q = { edad: +$('#a_e').value, altura: +$('#a_a').value, peso: L.pesoActual() }, e = valido(q); if (e) return aviso(e); Object.assign(p, { nombre: $('#a_n').value.trim(), edad: q.edad, altura: q.altura, sexo: $('#a_s').value }); guardar(); cerrarHoja(); pintar(); },
   ajVoz: () => { S.ajustes.voz = !S.ajustes.voz; guardar(); pintar(); if (S.ajustes.voz) hablar('Guía por voz activada'); }, ajSon: () => { S.ajustes.sonido = !S.ajustes.sonido; guardar(); pintar(); }, ajVib: () => { S.ajustes.vibrar = !S.ajustes.vibrar; guardar(); pintar(); },
-  recNo: () => { S.ajustes.aviso = ''; guardar(); nativo.recordatorio(''); pintar(); },
   copiarAlias: async () => {
     let ok = true;
     if (nativo?.copiar) nativo.copiar(ALIAS); else try { await navigator.clipboard.writeText(ALIAS); } catch { ok = false; }
@@ -326,9 +363,9 @@ Object.assign(ACC, {
   },
   exportar: () => { const t = JSON.stringify(S), n = `frmusculos-${iso()}.json`; if (nativo?.exportar) return nativo.exportar(n, t); hoja(`<h2>Guardar copia</h2><p class="sub" style="margin-bottom:14px">Copia este texto y guárdalo en un lugar seguro. Para restaurarlo, pégalo en Restaurar copia.</p><button class="b" id="cp">Copiar</button>`, (h) => ($('#cp', h).onclick = async () => { try { await navigator.clipboard.writeText(t); aviso('Copia en el portapapeles'); cerrarHoja(); } catch { aviso('No se pudo copiar en este navegador'); } })); },
   importar: () => hoja(`<h2>Restaurar copia</h2><p class="sub" style="margin-bottom:14px">Reemplaza todo lo que hay ahora en la aplicación.</p><label class="b" style="cursor:pointer">Elegir archivo<input type="file" id="fI" accept=".json,application/json,text/plain" style="position:absolute;opacity:0;width:1px;height:1px"></label><label class="c" style="margin-top:16px"><span>O pega el texto de la copia</span><input type="text" id="tI"></label><button class="b s" data-a="impTxt">Restaurar texto</button>`, (h) => ($('#fI', h).onchange = async (e) => { const f = e.target.files[0]; if (f) importa(await f.text()); })),
-  impTxt: () => importa($('#tI').value), borrar: () => confirmar('¿Borrar todos tus datos?', 'Se eliminan historial, rutinas y perfil de este dispositivo. No se puede deshacer.', 'Borrar todo', () => { L.borrarTodo(); nativo?.recordatorio?.(''); tab('hoy'); }, 1),
+  impTxt: () => importa($('#tI').value), borrar: () => confirmar('¿Borrar todos tus datos?', 'Se eliminan historial, rutinas y perfil de este dispositivo. No se puede deshacer.', 'Borrar todo', () => { L.borrarTodo(); tab('hoy'); }, 1),
 });
 function importa(t) { let d; try { d = JSON.parse(t); L.reemplazar(d); } catch (e) { return aviso(e instanceof SyntaxError ? 'El archivo no es una copia válida' : e.message); } N = null; cerrarHoja(); tab('hoy'); aviso('Copia restaurada'); }
 
-L.cargar(); if (S.curso && !S.curso.pasos?.length) delete S.curso;
+L.cargar(); L.alGuardar(sincAvisos); sincAvisos(); if (S.curso && !S.curso.pasos?.length) delete S.curso;
 pintar(false);

@@ -5,14 +5,23 @@ import { RECETAS, REC, DIETAS, COMIDAS, lleva, macros } from './comidas.js';
 const CLAVE = 'frmusculos-1';
 const INICIAL = {
   v: 1, perfil: null, historial: [], pesos: [], cargas: {}, comidas: {}, agua: {}, extra: {}, compra: {}, desafios: {}, rutinas: [], favoritos: [],
-  ajustes: { voz: true, sonido: true, vibrar: true, aviso: '', cuenta: 5 }, plan: null, hoy: null,
+  ajustes: { voz: true, sonido: true, vibrar: true, avisos: true, cuenta: 5 }, plan: null, hoy: null,
 };
 export let S = structuredClone(INICIAL);
-export function cargar() { try { const d = JSON.parse(localStorage.getItem(CLAVE)); if (d) S = { ...structuredClone(INICIAL), ...d, ajustes: { ...INICIAL.ajustes, ...d.ajustes } }; } catch { /* sin almacenamiento */ } return S; }
-export function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(S)); return true; } catch { return false; } }
+export function cargar() { try { const d = JSON.parse(localStorage.getItem(CLAVE)); if (d) S = adapta(d); } catch { /* sin almacenamiento */ } return S; }
+/** completa lo guardado por versiones anteriores */
+function adapta(d) {
+  const s = { ...structuredClone(INICIAL), ...d, ajustes: { ...INICIAL.ajustes, ...d.ajustes } }, h = s.ajustes.aviso;
+  if (d.perfil && d.ajustes?.avisos === undefined) { s.ajustes.avisos = !!h; if (h) s.perfil.franja = { id: 'propia', de: h, a: masHoras(h, 2) }; }
+  delete s.ajustes.aviso; return s;
+}
+export const masHoras = (h, n) => { const [a, b] = h.split(':').map(Number), m = Math.min(1439, a * 60 + b + n * 60); return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+let trasGuardar = null;
+export const alGuardar = (f) => { trasGuardar = f; };
+export function guardar() { let ok = true; try { localStorage.setItem(CLAVE, JSON.stringify(S)); } catch { ok = false; } trasGuardar?.(); return ok; }
 export function reemplazar(d) {
   if (!d || typeof d !== 'object' || !Array.isArray(d.historial) || !d.perfil) throw new Error('El archivo no es una copia de FrMúsculos.');
-  S = { ...structuredClone(INICIAL), ...d, ajustes: { ...INICIAL.ajustes, ...d.ajustes } }; guardar();
+  S = adapta(d); guardar();
 }
 export function borrarTodo() { S = structuredClone(INICIAL); guardar(); }
 
@@ -185,6 +194,17 @@ export function sesionHoy() {
   if (S.hoy?.f === f && S.hoy.n === n) return S.hoy.s;
   const s = sesionPlan(n, sem); S.hoy = { f, n, s }; guardar(); return s;
 }
+
+/* ---------- días y horario ---------- */
+const REPARTO = { 2: [1, 4], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 4, 5], 6: [1, 2, 3, 4, 5, 6] };
+export const FRANJAS = { manana: ['Mañana', '07:00', '10:00'], mediodia: ['Mediodía', '12:00', '14:00'], tarde: ['Tarde', '16:00', '19:00'], noche: ['Noche', '19:00', '22:00'] };
+export const HORA_BASE = '09:00'; // aviso cuando no hay franja
+/** días de la semana elegidos (0 = domingo), de lunes a domingo */
+export const diasDe = (p = S.perfil) => [...(p.diasSem || REPARTO[p.dias])].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
+/** hasta qué fecha no hace falta avisar: ya se entrenó hoy o la semana está completa */
+export const libreHasta = () => { const f = iso(), h = hechosSemana(); return h.filter((x) => x.plan != null).length >= S.perfil.dias ? masDias(lunes(), 6) : h.some((x) => x.f === f) ? f : ''; };
+/** próximo día de entrenamiento, hoy incluido */
+export const proximoDia = () => { const l = libreHasta(), d = diasDe(); for (let i = 0; i < 15; i++) { const f = masDias(iso(), i); if (f > l && d.includes(deIso(f).getDay())) return f; } };
 export const planSemana = () => PLANES[S.perfil.dias].map(([n], i) => ({ n, i }));
 
 /* ---------- progreso ---------- */

@@ -93,3 +93,8 @@ label.c{display:block;margin-bottom:14px}label.c>span{display:block;margin-botto
 /* equipamiento */
 .equipos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px}.equipos .area{width:auto}.equipos .area>div{aspect-ratio:1;height:auto;background:radial-gradient(circle at 50% 40%,#55607f,#2a3140)}.equipos .area img{object-fit:contain;padding:8px;opacity:1;filter:none}
 .tira{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:10px}.tira span{display:flex;align-items:center;gap:8px}.tira img{width:52px;height:52px;object-fit:contain;border-radius:12px;background:radial-gradient(circle at 50% 40%,#55607f,#2f3746);padding:4px}.tira b{font-weight:500;font-size:15px}
+
+/* días y horario */
+.diasS{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.diasS .chip{padding:0;justify-content:center;min-height:50px}
+.franjas{display:grid;grid-template-columns:1fr 1fr;gap:10px}.franjas .op{margin:0}.franjas+.g2{margin-top:14px}
+.semana .toca b{box-shadow:inset 0 0 0 2px var(--nar);border-radius:50%;width:30px;margin:0 auto;font-size:18px}
