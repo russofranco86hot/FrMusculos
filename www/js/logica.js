@@ -226,7 +226,7 @@ export const rm = (kg, reps) => kg * (1 + Math.min(reps, 12) / 30);
 export function sugerencia(id) {
   const e = POR_ID[id]; if (!e.kg) return null;
   const casera = e.eq.includes('mancuernas|botellas') && S.perfil && !S.perfil.equipo.includes('mancuernas') && S.perfil.equipo.includes('botellas') && S.cre?.lugar !== 'gim';
-  const u = S.cargas[id]?.at(-1), paso = e.eq.some((q) => /barra|polea|prensa|extensora|femoral|contractora/.test(q)) ? 2.5 : 1;
+  const u = S.cargas[id]?.at(-1), paso = e.eq.some((q) => /barra|polea|prensa|extensora|femoral|contractora|smith|hack|_maq|abductora|landmine/.test(q)) ? 2.5 : 1;
   if (!u && casera) return { kg: 1.5, motivo: 'Una botella de 1,5 litros pesa 1,5 kg' };
   if (!u) { const f = [0.6, 0.85, 1.1][S.perfil?.nivel ?? 1] * (S.perfil?.sexo === 'f' ? 0.65 : 1); return { kg: Math.max(e.eq.includes('barra') ? 20 : 1, Math.round((e.kg * pesoActual() * f) / paso) * paso), motivo: 'Peso inicial orientativo' }; }
   if (u.ok) return { kg: Math.round((u.kg + paso) * 2) / 2, motivo: `La última vez completaste ${u.kg} kg: sube un poco` };
