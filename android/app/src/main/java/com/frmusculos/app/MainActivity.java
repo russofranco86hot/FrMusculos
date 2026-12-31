@@ -76,8 +76,9 @@ public class MainActivity extends Activity {
                 if (archivos != null) archivos.onReceiveValue(null);
                 archivos = cb;
                 String[] t = p.getAcceptTypes();
-                boolean foto = t != null && t.length > 0 && t[0].startsWith("image/");
-                return lanzar(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(foto ? "image/*" : "*/*"), ELEGIR);
+                String m = t != null && t.length > 0 && t[0].matches("(image|audio)/\\*") ? t[0] : "*/*";
+                return lanzar(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(m)
+                    .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE), ELEGIR);
             }
         });
         voz = new TextToSpeech(this, st -> {
@@ -109,6 +110,7 @@ public class MainActivity extends Activity {
             case "css": return "text/css";
             case "json": return "application/json";
             case "png": return "image/png";
+            case "ogg": return "audio/ogg";
             case "webp": return "image/webp";
             case "woff2": return "font/woff2";
             default: return "application/octet-stream";
@@ -125,7 +127,14 @@ public class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int cod, int res, Intent d) {
         Uri u = res == RESULT_OK && d != null ? d.getData() : null;
-        if (cod == ELEGIR && archivos != null) { archivos.onReceiveValue(u == null ? null : new Uri[] {u}); archivos = null; }
+        if (cod == ELEGIR && archivos != null) {
+            Uri[] l = u == null ? null : new Uri[] {u};
+            if (res == RESULT_OK && d != null && d.getClipData() != null) {
+                l = new Uri[d.getClipData().getItemCount()];
+                for (int i = 0; i < l.length; i++) l[i] = d.getClipData().getItemAt(i).getUri();
+            }
+            archivos.onReceiveValue(l); archivos = null;
+        }
         if (cod == CREAR && u != null && pendiente != null) {
             String m = "Copia guardada";
             try (OutputStream o = getContentResolver().openOutputStream(u, "wt")) { o.write(pendiente.getBytes(StandardCharsets.UTF_8)); }

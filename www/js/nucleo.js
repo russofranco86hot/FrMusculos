@@ -60,6 +60,7 @@ export const cruz = (a, l) => `<button class="redondo" data-a="${a}" aria-label=
 let voces = null;
 export function hablar(t) {
   if (!S.ajustes.voz) return;
+  dispatchEvent(new CustomEvent('voz', { detail: 700 + t.length * 75 }));
   if (nativo?.hablar) return nativo.hablar(t);
   try { const y = window.speechSynthesis; if (!y) return; y.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'es-ES'; voces = voces?.length ? voces : y.getVoices(); const v = voces.find((x) => /^es/i.test(x.lang)); if (v) { u.voice = v; u.lang = v.lang; } u.rate = 1.05; y.speak(u); } catch { /* sin voz */ }
 }

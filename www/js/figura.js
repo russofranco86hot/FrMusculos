@@ -277,7 +277,7 @@ export class Figura {
   }
 
   posar(o) {
-    const { Q, P, i, rest } = this;
+    const { Q, P, i, rest } = this; this.pose = o;
     P[i.hips].fromArray(o.h); Q[i.hips].copy(eul(o.hr));
     for (const [n, p, e] of [['spine', 'hips', o.sp], ['chest', 'spine', o.ch], ['neck', 'chest', o.nk.map((v) => v / 2)], ['head', 'neck', o.nk.map((v) => v / 2)]]) {
       const k = this.fk(n); Q[k].copy(Q[i[p]]).multiply(eul(e));
@@ -475,8 +475,11 @@ const EQ = {
   sacoBoxeo: ({ y = 0.62 } = {}) => grupo(cil(0.18, 0.95, M.rojo, 40).translateY(y + 0.475), cil(0.182, 0.1, M.negro, 40).translateY(y + 0.86), cil(0.182, 0.05, M.negro, 40).translateY(y + 0.03), ...[0, 1, 2, 3].map((k) => { const a = (k * Math.PI) / 2 + 0.6; return tubo([Math.cos(a) * 0.165, y + 0.95, Math.sin(a) * 0.165], [0, y + 1.25, 0], 0.006, M.cromo); }), tubo([0, y + 1.25, 0], [0, y + 1.5, 0], 0.01, M.cromo)),
   escaladora: () => grupo(caja(0.68, 0.06, 1.0, M.negro, 0, 0.03, 0.12), ...[0, 1, 2].map((k) => caja(0.5, 0.035, 0.24, M.tapiz, 0, 0.2 + k * 0.2, -0.12 + k * 0.22)), ...[0, 1, 2].map((k) => caja(0.5, 0.17, 0.02, M.blanco, 0, 0.1 + k * 0.2, -0.01 + k * 0.22 - 0.22)), ...[-1, 1].flatMap((q) => [caja(0.07, 0.62, 0.92, M.negro, q * 0.3, 0.33, 0.14), tubo([q * 0.3, 0.6, 0.5], [q * 0.3, 1.52, 0.56], 0.026, M.negro), tubo([q * 0.3, 1.38, 0.55], [q * 0.3, 1.28, 0.0], 0.019, M.tapiz), tubo([q * 0.3, 1.28, 0], [q * 0.3, 0.6, -0.2], 0.019, M.negro)]), giro(redondo(0.62, 0.24, 0.05, M.negro, 0, 1.6, 0.55), -22), giro(caja(0.32, 0.14, 0.01, M.azul, 0, 1.6, 0.522), -22)),
   bosu: ({ inv } = {}) => { const g = grupo(cil(0.32, 0.045, M.negro, 56).translateY(0.0225), malla(new T.SphereGeometry(0.3, 48, 20, 0, Math.PI * 2, 0, Math.PI / 2), M.azul, 0, 0.045, 0)); g.children[1].scale.y = 0.7; [0.1, 0.17].forEach((h) => g.add(mover(giro(malla(new T.TorusGeometry(0.3 * Math.sqrt(1 - (h / 0.21) ** 2) + 0.001, 0.004, 6, 60), M.lona), 90), 0, 0.045 + h, 0))); return inv ? grupo(mover(giro(g, 180), 0, 0.255, 0)) : g; },
+  handgrip: ({ ab = 1 } = {}) => grupo(...[-1, 1].flatMap((q) => [tubo([q * 0.012, 0.075, 0], [q * (0.012 + 0.02 * ab), 0.02, 0], 0.0035, M.cromo), tubo([q * (0.012 + 0.018 * ab), 0.028, 0], [q * (0.012 + 0.038 * ab), -0.075, 0], 0.0115, M.naranja)]), ...[-1, 0, 1].map((k) => malla(new T.TorusGeometry(0.015, 0.0035, 10, 28), M.cromo, 0, 0.083, k * 0.0075))),
   soporte: () => grupo(giro(cil(0.019, 0.15, M.tapiz), 90), ...[-1, 1].flatMap((q) => [tubo([0, 0, q * 0.075], [0, -0.115, q * 0.105], 0.013, M.azul), tubo([-0.065, -0.122, q * 0.105], [0.065, -0.122, q * 0.105], 0.014, M.negro)])),
   bloque: () => redondo(0.23, 0.15, 0.09, M.azul, 0, 0, 0, 0.014),
+  tablaFlex: () => grupo(redondo(0.62, 0.022, 0.24, M.negro, 0, 0.011, 0, 0.01), ...[-1, 1].flatMap((q) => [[0.1, M.rojo], [0.19, M.azul], [0.27, M.naranja]].flatMap(([x, m]) => [-1, 1].map((k) => mover(cil(0.017, 0.004, m), q * x, 0.0235, k * 0.075))))),
+  step: ({ h = 0.15 } = {}) => grupo(redondo(0.72, 0.045, 0.32, M.tapiz, 0, h - 0.0225, 0, 0.02), redondo(0.64, 0.006, 0.26, M.negro, 0, h + 0.0005, 0, 0.003), ...[-1, 1].map((q) => redondo(0.13, h - 0.045, 0.32, M.azul, q * 0.27, (h - 0.045) / 2, 0, 0.018))),
   cojin: () => redondo(0.1, 0.2, 0.17, M.tapiz, 0, 0, 0, 0.04),
   asientoPolea: () => grupo(caja(0.34, 0.07, 0.36, M.tapiz, 0, 0.45, 0), tubo([0, 0, 0], [0, 0.42, 0], 0.03, M.blanco)),
 };
@@ -503,6 +506,11 @@ const MODELOS = {
   hombro_maq: () => [grupo(EQ.maqEmpuje({ alto: 1.25 }), ...[-1, 1].flatMap((q) => [tubo([q * 0.3, 0.95, -0.4], [q * 0.4, 1.5, 0.02], 0.02, M.blanco), tubo([q * 0.4, 1.5, 0.0], [q * 0.24, 1.5, 0.12], 0.02, M.tapiz)])), 34, 10],
   remo_maq: () => [grupo(EQ.maqRemo(), ...[-1, 1].flatMap((q) => [tubo([q * 0.28, 1.32, 0.88], [q * 0.26, 0.98, 0.58], 0.018, M.blanco), tubo([q * 0.26, 0.9, 0.56], [q * 0.26, 1.06, 0.56], 0.02, M.tapiz)])), 122, 12],
   gemelo_maq: () => [grupo(EQ.gemeloBase(), redondo(0.4, 0.09, 0.16, M.tapiz, 0, 0.68, 0.4, 0.035), tubo([0, 0.7, 0.68], [0, 0.7, 0.45], 0.02, M.blanco), ...[-1, 1].map((q) => mover(giro(cil(0.13, 0.05, M.negro, 32), 0, 0, 90), q * 0.12, 0.7, 0.78))), 60, 14],
+  colchoneta: () => [grupo(redondo(0.62, 0.022, 1.0, M.lona, 0, 0.011, -0.1, 0.01), giro(cil(0.075, 0.62, M.lona, 40), 0, 0, 90).translateX(0.075).translateZ(0.43), ...[-1, 1].map((q) => mover(giro(cil(0.058, 0.004, M.naranja, 32), 0, 0, 90), q * 0.311, 0.075, 0.43))), 38, 26],
+  piso_goma: () => [grupo(...[[0, 0], [1, 0], [0, 1], [1, 1]].flatMap(([i, j]) => { const m = (i + j) % 2 ? M.tapiz : M.negro, x = i * 0.5 - 0.25, z = j * 0.5 - 0.25; return [caja(0.492, 0.03, 0.492, m, x, 0.015, z), ...[-1, 0, 1].flatMap((k) => [i ? mover(cil(0.034, 0.03, m, 20), 0.516, 0.015, z + k * 0.16) : null, j ? mover(cil(0.034, 0.03, m, 20), x + k * 0.16, 0.015, 0.516) : null])].filter(Boolean); }), ...[-1, 0, 1].flatMap((k) => [mover(cil(0.032, 0.031, M.negro), 0.02, 0.0155, -0.25 + k * 0.16), mover(cil(0.032, 0.031, M.tapiz), -0.02, 0.0155, 0.25 + k * 0.16), mover(cil(0.032, 0.031, M.negro), -0.25 + k * 0.16, 0.0155, 0.02), mover(cil(0.032, 0.031, M.tapiz), 0.25 + k * 0.16, 0.0155, 0.02)])), 32, 34],
+  step: () => [EQ.step(), 34, 22], tabla_flex: () => [grupo(EQ.tablaFlex(), ...[-1, 1].map((q) => mover(EQ.soporte(), q * 0.19, 0.155, 0))), 30, 30],
+  banda_tela: () => [grupo(...[[M.rojo, -0.11, 0, 0], [M.lona, 0.11, 0.04, 16]].flatMap(([m, x, z, a]) => { const f = (r, h, c) => { const q = c.clone(); q.side = T.DoubleSide; return plana(malla(new T.CylinderGeometry(r, r, h, 56, 1, true), q), 1.05, 1, 0.62); }; return [mover(giro(grupo(f(0.13, 0.085, m), f(0.1315, 0.01, M.crema).translateY(0.024), f(0.1315, 0.01, M.crema).translateY(-0.024)), a, a), x, 0, z)]; })), 14, 30],
+  handgrip: () => [giro(EQ.handgrip(), 0, 0, 0), 24, 8],
   abductora: () => [grupo(EQ.asiento({ h: 0.5, alto: 0.75, ang: 12 }), ...[-1, 1].flatMap((q) => [mover(giro(EQ.cojin(), 0, q * 18), q * 0.27, 0.58, 0.4), tubo([q * 0.1, 0.3, 0.1], [q * 0.3, 0.5, 0.4], 0.02, M.blanco), tubo([q * 0.2, 0.16, 0.5], [q * 0.3, 0.5, 0.4], 0.016, M.blanco), caja(0.12, 0.02, 0.2, M.tapiz, q * 0.2, 0.15, 0.5), tubo([q * 0.23, 0.46, -0.02], [q * 0.23, 0.6, 0.06], 0.014, M.cromo)])), 30, 14],
   romana: () => [EQ.romana(), 62, 12], scott: () => [EQ.scott(), 52, 16], barra_hex: () => [EQ.barraHex(), 32, 28],
   landmine: () => [grupo(tubo([-0.4, 0.05, -0.55], [0.32, 0.82, 0.42], 0.0145, M.cromo), tubo([0.2, 0.69, 0.26], [0.33, 0.83, 0.44], 0.024, M.cromo), (() => { const d = disco(0.19, 0.05, 0), g = grupo(d), n = V(0.72, 0.77, 0.97).normalize(); g.quaternion.setFromUnitVectors(V(0, 1, 0), n); g.position.set(0.17, 0.66, 0.22); return g; })(), caja(0.2, 0.09, 0.2, M.negro, -0.4, 0.045, -0.55)), -38, 14],
@@ -552,6 +560,7 @@ export class Visor {
     for (const [p] of this.sec) { this.fig.posar(p); this.fig.P.forEach((q) => b.expandByPoint(q)); b.expandByPoint(this.fig.pos('head').clone().add(V(0, 0.15, 0).applyQuaternion(this.fig.Q[this.fig.i.head]))); }
     if (an.enc) { b.expandByPoint(V(an.enc[0])); b.expandByPoint(V(an.enc[1])); }
     b.min.y = Math.min(b.min.y, 0); b.expandByScalar(0.07); b.min.y = Math.max(b.min.y, -0.03);
+    if (an.foco) b.set(V(an.foco[0]), V(an.foco[1])); // primer plano
     this.caja = b; b.getCenter(this.centro); this.cuadro(0);
   }
 
@@ -613,6 +622,12 @@ export class Visor {
       } else if (tipo === 'landmine') { // barra apoyada en una esquina: del punto fijo a las manos
         const m = grupo(cil(0.0145, 1, M.cromo)), d = grupo(disco(o.r || 0.19, 0.04, 0)), z = grupo(cil(0.024, 0.3, M.cromo)), A = V(o.de || [0, 0.05, 1.5]), b = caja(0.16, 0.08, 0.16, M.negro, A.x, 0.04, A.z); this.eq.add(m, d, z, b);
         this.mov.push(() => { const F = this.fig, a = F.agarre('L').c, c = F.agarre('R').c, B = o.mano ? (o.mano === 'L' ? a : c).clone() : a.clone().lerp(c, 0.5), n = B.clone().sub(A).normalize(); B.addScaledVector(n, 0.06); m.scale.y = A.distanceTo(B); orientar(m, A, B); d.position.copy(B).addScaledVector(n, -(o.disco ?? 0.26)); d.quaternion.copy(m.quaternion); z.position.copy(B).addScaledVector(n, -0.15); z.quaternion.copy(m.quaternion); });
+      } else if (tipo === 'handgrip') { // se cierra con la mano izquierda
+        const ms = [1.7, 1.3, 0.9, 0.45, 0.05].map((ab) => { const m = EQ.handgrip({ ab }); m.scale.setScalar(1.05); this.eq.add(m); return m; });
+        this.mov.push(() => { const q = this.fig.agarre('L'), g = this.fig.pose?.aL?.g ?? 0.9, i = Math.max(0, Math.min(4, Math.round((g - 0.55) / 0.4 * 4))), y = q.eje.clone().multiplyScalar(o.inv ? 1 : -1), x = q.n.clone(), z = x.clone().cross(y).normalize(); if (y.y < 0) { y.negate(); z.negate(); } x.copy(y).cross(z); ms.forEach((m, j) => { m.visible = j === i; m.position.copy(q.c).addScaledVector(q.d, 0.012); m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, z)); }); });
+      } else if (tipo === 'bandaPie') { // banda larga de la barra a un pie
+        const l = [0, 1].map(() => { const m = malla(new T.BoxGeometry(0.03, 1, 0.006), M.rojo); this.eq.add(m); return m; }), A = V(o.de || [0, 2.18, 0]);
+        this.mov.push(() => { const p = this.fig.pos('footL').clone().lerp(this.fig.pos('toeL'), 0.55).add(V(0, -0.035, 0)); l.forEach((m, k) => { const a = A.clone().add(V(0, 0, k ? 0.02 : -0.02)), b = p.clone().add(V(k ? 0.055 : -0.055, 0, 0)); m.scale.y = a.distanceTo(b); orientar(m, a, b); }); });
       } else if (tipo === 'anillas') {
         for (const s of ['L', 'R']) { const g = s === 'L' ? 1 : -1, m = malla(new T.BoxGeometry(0.028, 1, 0.005), M.negro), a = EQ.aro(), A = V(g * (o.sep ?? 0.22), 2.4, o.z || 0); this.eq.add(m, a); this.mov.push(() => { const q = this.fig.agarre(s), up = A.clone().sub(q.c).normalize(), x = q.eje.clone().addScaledVector(up, -q.eje.dot(up)).normalize(); a.position.copy(q.c); a.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x, up, x.clone().cross(up))); const B = q.c.clone().addScaledVector(up, 0.19); m.scale.y = A.distanceTo(B); orientar(m, A, B); }); }
       } else if (tipo === 'soportes') {

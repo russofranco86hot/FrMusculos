@@ -40,14 +40,14 @@ export function dibujaDiscos(kg, bar) {
 }
 export const calienta = (kg, bar = 0) => [[0.4, 8], [0.6, 5], [0.8, 3]].map(([f, r]) => [Math.max(bar, Math.round((kg * f) / 2.5) * 2.5), r]).filter(([k], i, l) => k > 0 && k < kg && (!i || k > l[i - 1][0]));
 const tablaCal = (kg, bar) => { const l = calienta(kg, bar); return l.length ? l.map(([k, r], i) => `<div class="f" style="min-height:44px"><span class="x">Serie ${i + 1}</span><b>${es(k)} kg × ${r}</b></div>`).join('<div class="sep"></div>') : '<p class="sub">Con este peso no hace falta calentar por series.</p>'; };
-export const barraDe = (e) => (e.eq.some((q) => q.split('|')[0] === 'barra' || q.split('|')[0] === 'barra_hex') ? 20 : 0);
+export const barraDe = (e) => (e.eq.some((q) => q.split('|')[0] === 'barra' || q.split('|')[0] === 'barra_hex') ? S.calc?.bar ?? 20 : 0);
 export const hojaDiscos = (kg, bar) => `<h2>Montar ${es(kg)} kg</h2>${dibujaDiscos(kg, bar)}<h3 style="margin:18px 0 4px">Series de calentamiento</h3>${tablaCal(kg, bar)}`;
 
 const calc = () => (S.calc ??= { kg: 60, r: 8, bar: 20 });
 VISTAS.calculadora = () => {
   const c = calc();
   return { h: titulo('Calculadora de peso') + `<div class="g2"><label class="c"><span>Peso total (kg)</span><input type="number" inputmode="decimal" step="0.5" id="cKg" value="${c.kg}"></label><label class="c"><span>Repeticiones</span><input type="number" inputmode="numeric" id="cR" value="${c.r}"></label></div>
-  <h3 style="margin-bottom:8px">Barra</h3><div class="fila">${chips([['20', '20 kg'], ['15', '15 kg'], ['10', '10 kg'], ['7', '7 kg']], String(c.bar), 'caBar')}</div><div id="cRes"></div>
+  <h3 style="margin-bottom:8px">Mi barra</h3><div class="fila">${chips([['20', '20 kg'], ['15', '15 kg'], ['10', '10 kg'], ['7', '7 kg']], String(c.bar), 'caBar')}</div><div id="cRes"></div>
   <h2>Mis discos</h2><div class="chips">${chips(DISCOS.map((d) => [String(d), es(d, 2)]), misDiscos().map(String), 'caDisco')}</div>`, tras: () => {
     const f = () => { const kg = lee($('#cKg').value), r = parseInt($('#cR').value, 10), el = $('#cRes'); if (!(kg > 0 && kg <= 600 && r >= 1 && r <= 30)) { el.innerHTML = '<p class="sub" style="margin-top:16px">Escribe un peso de hasta 600 kg y entre 1 y 30 repeticiones.</p>'; return; } c.kg = kg; c.r = r; guardar(); const m = r === 1 ? kg : L.rm(kg, r);
       el.innerHTML = `<h2>Discos</h2><div class="t">${dibujaDiscos(kg, c.bar)}</div><h2>Calentamiento</h2><div class="t">${tablaCal(kg, c.bar)}</div><h2>Tu máximo estimado</h2><div class="t"><b class="num" style="font-size:38px">${es(m)}</b> kg a una repetición${r > 12 ? '<p class="sub">Con más de 12 repeticiones la estimación es poco fiable.</p>' : ''}<div class="sep" style="margin:12px 0"></div>${[[95, 2], [90, 4], [85, 6], [80, 8], [75, 10], [70, 12], [60, 20]].map(([q, n]) => `<div class="f" style="min-height:36px"><span class="x">${q} %</span><span class="x"><b>${es((m * q) / 100)} kg</b></span><small>${n} rep aprox.</small></div>`).join('')}</div>`; };

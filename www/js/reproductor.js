@@ -3,6 +3,7 @@ import { VISTAS, ACC, $, ic, ir, pila, pintar, hablar, callar, pitido, vibrar, d
 import { S, guardar, sugerencia, registrar } from './logica.js';
 import { POR_ID } from './ejercicios.js';
 import { visor } from './figura.js';
+import { conMusica, suena, paraMusica, alternaMusica } from './musica.js';
 import { barraDe, hojaDiscos } from './extras.js';
 
 let J = null, reloj = 0;
@@ -26,10 +27,10 @@ function alSalir() {
   J.estaba ??= est; return false;
 }
 const salir = () => { parar(); pila.pop(); if (!pila.length) pila.push({ v: 'hoy', p: {} }); pintar(false); };
-function parar() { clearInterval(reloj); reloj = 0; callar(); despierta(false); J = null; }
+function parar() { clearInterval(reloj); reloj = 0; callar(); paraMusica(); despierta(false); J = null; }
 
 VISTAS.reproductor = () => ({
-  crudo: 1, h: `<div class="rep"><div class="escena" id="esc3d"><div class="av"><i id="avz"></i></div><button class="redondo a1" data-a="atras" aria-label="Salir" style="top:18px">${ic('cerrar')}</button><button class="redondo a2" data-a="rVoz" aria-label="Voz" id="bvoz" style="top:18px">${ic(S.ajustes.voz ? 'voz' : 'mudo')}</button><button class="redondo a3" data-a="rInfo" aria-label="Cómo se hace">${ic('info')}</button><div id="desc"></div></div><div class="bajo" id="bajo"></div></div>`,
+  crudo: 1, h: `<div class="rep"><div class="escena" id="esc3d"><div class="av"><i id="avz"></i></div><button class="redondo a1" data-a="atras" aria-label="Salir" style="top:18px">${ic('cerrar')}</button><button class="redondo a2" data-a="rVoz" aria-label="Voz" id="bvoz" style="top:18px">${ic(S.ajustes.voz ? 'voz' : 'mudo')}</button><button class="redondo" data-a="rMus" id="bmus" aria-label="Música" aria-pressed="${conMusica()}" style="top:18px;right:70px">${ic('musica')}</button><button class="redondo a3" data-a="rInfo" aria-label="Cómo se hace">${ic('info')}</button><div id="desc"></div></div><div class="bajo" id="bajo"></div></div>`,
   tras: () => {
     const c = S.curso; if (!c) { setTimeout(salir); return; }
     J = { c, resta: 0, modo: 'prep', pausa: false, kg: null, r: null }; despierta(true);
@@ -38,6 +39,7 @@ VISTAS.reproductor = () => ({
   },
 });
 
+const suaveAhora = () => blq().fase === 'enf' || POR_ID[blq().id].t === 'movilidad' && blq().fase !== 'cal';
 const paso = () => J.c.pasos[J.c.n], blq = () => J.c.s.b[paso().i];
 const dosLados = (e) => e.s && (e.u || (e.t === 'movilidad' && e.an.alt));
 const total = (b, e) => (e.s ? b.v * (e.u ? 2 : 1) : 0);
@@ -47,7 +49,7 @@ function entrar(n, prep) {
   J.c.n = n; guardar(); const b = blq(), e = POR_ID[b.id], s = sugerencia(b.id), ult = J.c.det[paso().i].sets.at(-1);
   J.r = b.v; J.kg = e.kg ? ult?.kg ?? s.kg : null; J.sug = s; J.tot = total(b, e); J.resta = J.tot; J.mitad = false;
   J.modo = prep ? 'prep' : 'hacer'; if (prep) { J.prep = S.ajustes.cuenta; J.ini = false; }
-  mostrar(b.id); dibujar();
+  mostrar(b.id); dibujar(); suena(suaveAhora());
   const q = e.s ? `${b.v} segundos${e.u ? ' por lado' : ''}` : `${b.v} repeticiones${e.u ? ' por lado' : ''}`;
   hablar(paso().k ? `Serie ${paso().k + 1}. ${q}.` : `${e.n}. ${q}.`);
 }
@@ -98,6 +100,7 @@ Object.assign(ACC, {
   rPausa: () => { J.pausa = !J.pausa; J.u = performance.now(); dibujar(); }, rSaltarDesc: () => finDescanso(), rMas: (d) => { J.resta = Math.max(1, J.resta + +d.n); num(J.resta); },
   rKg: (d) => { const p = J.kg >= 20 ? 2.5 : J.kg >= 10 ? 1 : 0.5; J.kg = Math.max(0.5, Math.round((J.kg + +d.n * p) * 2) / 2); dibujar(); }, rRep: (d) => { J.r = Math.max(0, J.r + +d.n); dibujar(); },
   rVoz: () => { S.ajustes.voz = !S.ajustes.voz; guardar(); $('#bvoz').innerHTML = ic(S.ajustes.voz ? 'voz' : 'mudo'); if (!S.ajustes.voz) callar(); },
+  rMus: () => $('#bmus').setAttribute('aria-pressed', alternaMusica(suaveAhora())),
   rInfo: () => { const e = POR_ID[blq().id], est = J.pausa; J.pausa = true; dibujar(); hoja(`<h2>${e.n}</h2><ol class="pasos">${e.pasos.map((x) => `<li><span>${x}</span></li>`).join('')}</ol><h3 style="margin:14px 0 4px">Evita</h3><ul class="lista">${e.err.map((x) => `<li>${ic('cerrar')}${x}</li>`).join('')}</ul><p style="margin:12px 0 18px"><b>Respiración:</b> ${e.resp}</p><button class="b" data-a="rCerrarInfo">Seguir</button>`); J.estaba = est; },
   rDiscos: () => { const est = J.pausa; J.pausa = true; dibujar(); hoja(`${hojaDiscos(J.kg, barraDe(POR_ID[blq().id]))}<button class="b" style="margin-top:16px" data-a="rCerrarInfo">Seguir</button>`); J.estaba = est; },
   rCerrarInfo: () => cerrarHoja(), rSeguir: () => cerrarHoja(),

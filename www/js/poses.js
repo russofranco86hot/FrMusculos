@@ -472,3 +472,20 @@ Object.assign(ANIM, {
   puente_bloque: { az: 68, elv: 10, eq: [COL, ['bloque', { p: [0, 0.075, -0.04] }]], t: [1.6, 0.1, 1.6, 0.1], k: [0, 1].map((q) => ({ h: [0, 0.225 + q * 0.004, -0.02], hr: [-108, 0, 0], sp: [6, 0, 0], ch: [11 + q * 2, 0, 0], nk: [6, 0, 0], f: PIE_SUP, a: SUELTOS })) },
   isquios_bloque: { az: 68, elv: 8, eq: [['bloque', { p: [0, 0.075, 0.2] }]], t: [1.4, 2, 1.4, 0.2], k: [PESO({ a: LIBRE }), { h: [0, 0.92, -0.1], hr: [104, 0, 0], sp: [10, 0, 0], ch: [8, 0, 0], nk: [6, 0, 0], a: { m: 'w', p: [0.09, 0.19, 0.2], el: [1, 0, -0.3], pm: [0, -1, 0], hd: [0, -0.1, 1], g: 0.1 } }] },
 });
+
+const MANO = (g) => ({ u: [0.08, -1, 0.05], v: [0.02, 0.12, 1], pm: [-1, 0, 0], g }), LIB = { aR: LIBRE };
+const TABLA = (x, z, o) => [['tablaFlex', { p: [0, 0, 0.44] }], 'soportes'];
+const SUBE = (l, r, h, z, o = {}) => ({ h: [0, h, z], a: LIBRE, aL: { u: [0.12, -0.85, l ? -0.35 : 0.45], v: [0, -0.3, 1], g: 0.4 }, aR: { u: [-0.12, -0.85, l ? 0.45 : -0.35], v: [0, -0.3, 1], g: 0.4 }, fL: { p: [0.11, l ? 0.222 : 0.072, l ? 0.36 : 0], r: [0, 4, 0] }, fR: { p: [-0.11, r ? 0.222 : 0.072, r ? 0.36 : 0], r: [0, -4, 0] }, ...o });
+Object.assign(ANIM, {
+  apreton_mano: { az: 40, elv: 6, foco: [[-0.3, 0.92, -0.1], [0.3, 1.72, 0.35]], eq: ['handgrip'], t: [0.6, 0.5, 0.9, 0.2], k: [PESO({ aL: MANO(0.55), ...LIB }), PESO({ aL: MANO(0.95), ...LIB })] },
+  agarre_sostenido: { az: 40, elv: 6, foco: [[-0.3, 0.92, -0.1], [0.3, 1.72, 0.35]], eq: ['handgrip'], t: [1.4, 0.1, 1.4, 0.1], k: [PESO({ aL: MANO(0.94), ...LIB }), PESO({ h: [0, 0.942, 0], aL: MANO(0.96), ...LIB })] },
+  flexiones_tabla: { ...ANIM.flexiones_soportes, eq: TABLA(), k: cambia('flexiones_soportes', (p) => ({ ...p, a: { ...p.a, p: [0.27, 0.19, 0.44], el: [1, 0.2, -0.7] } })) },
+  flexiones_tabla_cerradas: { ...ANIM.flexiones_soportes, eq: TABLA(), k: cambia('flexiones_soportes', (p) => ({ ...p, a: { ...p.a, p: [0.12, 0.19, 0.44], el: [0.25, 0, -1] } })) },
+  step_basico: { az: 62, eq: [['step', { p: [0, 0, 0.42] }]], seq: 1, t: [0.42, 0.42, 0.42, 0.42], k: [SUBE(0, 0, 0.94, 0), SUBE(1, 0, 0.95, 0.12, { hr: [10, 0, 0], fR: { p: [-0.11, 0.05, 0.03], r: [18, 0, 0], b: 1 } }), SUBE(1, 1, 1.09, 0.36), SUBE(0, 1, 0.95, 0.12, { hr: [8, 0, 0], fL: { p: [0.11, 0.05, 0.03], r: [18, 0, 0], b: 1 } })] },
+  step_toques: { az: 56, alt: 1, eq: [['step', { p: [0, 0, 0.42] }]], t: [0.2, 0.08, 0.2], k: [
+    { h: [0, 0.98, 0], f: { p: [0.1, 0.1, 0.05], r: [26, 0, 0] }, a: { u: [0.12, -1, 0], v: [-0.1, 0.1, 1], g: 0.6, pm: [-1, 0, 0] } },
+    { h: [0, 0.95, 0.02], fL: { p: [0.1, 0.245, 0.27], r: [24, 0, 0], k: [0, 0.4, 1] }, fR: { p: [-0.1, 0.04, 0.02], r: [16, 0, 0], b: 1 }, aL: { u: [0.15, -0.8, -0.6], v: [-0.05, -0.2, 1], g: 0.6, pm: [-1, 0, 0] }, aR: { u: [-0.1, -0.75, 0.55], v: [0.1, 0.8, 0.7], g: 0.6, pm: [1, 0, 0] } }] },
+  sentadilla_minibanda: { ...ANIM.sentadilla, az: 32, eq: ['minibanda'], k: cambia('sentadilla', (p) => ({ ...p, f: { ...AMPLIO, k: [0.75, 0, 1] } })) },
+  abduccion_sentada: { ...ANIM.abduccion_maquina, az: 26, eq: [['silla', { p: [0, 0, 0] }], 'minibanda'], k: [0, 1].map((q) => ({ h: [0, 0.54, 0.02], hr: [4, 0, 0], a: { u: [0.3, -0.8, 0.5], v: [-0.8, 0.1, 0.55], pm: [-0.6, 0, -1], g: 0.6 }, f: { p: [q ? 0.2 : 0.15, 0.072, 0.42], r: [0, q ? 14 : 4, 0], k: [q ? 0.85 : 0.05, 0.6, 1] } })) },
+  dominadas_banda: { ...ANIM.dominadas, az: 38, elv: 2, eq: [FIJA, RACK, 'bandaPie'], k: cambia('dominadas', (p, i) => ({ ...p, h: [0, i ? 1.5 : 1.12, i ? -0.17 : -0.13], hr: [i ? -14 : -4, 0, 0], fL: { u: [-0.06, -1, i ? 0.62 : 0.42], v: [0, -1, i ? 0.1 : 0.2], r: [4, 0, 0] }, fR: { u: [0, -1, 0.05], v: [0, -0.75, -0.6], r: [30, 0, 0] } })) },
+});

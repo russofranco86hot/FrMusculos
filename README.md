@@ -4,8 +4,10 @@ Aplicación de entrenamiento y alimentación, en español y sin conexión. Una f
 
 - **Avisos**: eliges los días de entrenamiento y, si quieres, una franja horaria; la app avisa al empezar y se calla si ya entrenaste.
 - **Hoy**: plan semanal según objetivo, nivel, días y equipo, con la próxima sesión lista.
-- **Entrenar**: creador por lugar, tipo, zona, duración, dificultad y descanso; 52 elementos de equipamiento con imagen; biblioteca de 201 ejercicios con músculos, pasos, errores, respiración y consejo; rutinas propias.
+- **Entrenar**: creador por lugar, tipo, zona, duración, dificultad y descanso; 58 elementos de equipamiento con imagen; biblioteca de 210 ejercicios con músculos, pasos, errores, respiración y consejo; rutinas propias.
 - **Programas y herramientas**: 16 programas de varios días, superseries, calculadora de discos, calentamiento y repetición máxima, temporizador de intervalos.
+- **Equipo de casa**: kits, inventario con cantidad, peso, estado y lugar, y qué conviene sumar según el objetivo.
+- **Música**: seis pistas originales sin conexión ni publicidad (`tools/musica/componer.py`) y las canciones del teléfono.
 - **Progreso**: récords, medidas corporales con gráficos y fotos que se guardan solo en el dispositivo.
 - **Sesión guiada**: demostración 3D, series, descansos, cargas sugeridas y voz.
 - **Comida**: calorías y macros, menú diario con recetas, dieta vegetariana o vegana, exclusiones habituales o escritas por ti, agua y lista de compras.
