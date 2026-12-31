@@ -26,7 +26,14 @@ python3 -m http.server -d www 8000          # http://localhost:8000
 cd android && ./gradlew assembleRelease     # app/build/outputs/apk/release/
 ```
 
-`android/app/firma.jks` es una clave de firma pública, para que las versiones nuevas se instalen sobre las anteriores. No la uses para Google Play: crea una clave privada. Antes de cada versión sube `versionCode` en `android/app/build.gradle`.
+Cada push a `main` compila, firma y publica un release con `FrMusculo<versión>.apk` (`.github/workflows/release.yml`). La versión sube sola. Secrets necesarios en *Settings > Secrets and variables > Actions*:
+
+| Secret | Contenido |
+|---|---|
+| `KEYSTORE_BASE64` | Almacén de claves en base64 (`base64 -w0 firma.jks`) |
+| `KEYSTORE_PASSWORD` | Contraseña del almacén |
+| `KEY_ALIAS` | Alias de la clave (opcional: se usa la primera) |
+| `KEY_PASSWORD` | Contraseña de la clave (opcional si es la misma) |
 
 ## Aviso
 

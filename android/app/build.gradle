@@ -11,14 +11,21 @@ android {
         applicationId 'com.frmusculos.app'
         minSdk 26
         targetSdk 35
-        versionCode 1
-        versionName '1.0'
+        versionCode((System.getenv('VERSION_CODE') ?: '1').toInteger())
+        versionName System.getenv('VERSION') ?: 'local'
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
-    // Clave fija incluida en el repositorio para que cada versión se instale sobre la anterior sin perder datos.
-    // No sirve para publicar en Google Play: ahí hace falta una clave privada propia.
-    signingConfigs { fija { storeFile file('firma.jks'); storePassword 'frmusculos'; keyAlias 'frmusculos'; keyPassword 'frmusculos' } }
-    buildTypes { release { signingConfig signingConfigs.fija; minifyEnabled false } }
+    // La firma llega de los secrets de GitHub (ver .github/workflows/release.yml). Sin ella se usa la de depuración.
+    def almacen = System.getenv('FIRMA_ARCHIVO')
+    signingConfigs {
+        if (almacen) publica {
+            storeFile file(almacen)
+            storePassword System.getenv('FIRMA_CLAVE_ALMACEN')
+            keyAlias System.getenv('FIRMA_ALIAS')
+            keyPassword System.getenv('FIRMA_CLAVE')
+        }
+    }
+    buildTypes { release { signingConfig almacen ? signingConfigs.publica : signingConfigs.debug; minifyEnabled false } }
     sourceSets { main { assets.srcDirs = [assetsWeb] } }
 }
 tasks.named('preBuild') { dependsOn copiarWeb }

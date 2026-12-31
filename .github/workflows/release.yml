@@ -1,0 +1,65 @@
+name: Release APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VERSION: 1.0.${{ github.run_number }}
+      VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Preparar firma
+        env:
+          ALMACEN: ${{ secrets.KEYSTORE_BASE64 || secrets.ANDROID_KEYSTORE_BASE64 || secrets.SIGNING_KEYSTORE_BASE64 || secrets.SIGNING_KEY_BASE64 || secrets.RELEASE_KEYSTORE_BASE64 || secrets.ANDROID_KEYSTORE || secrets.KEYSTORE || secrets.KEYSTORE_FILE || secrets.SIGNING_KEY }}
+          CLAVE_ALMACEN: ${{ secrets.KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD || secrets.SIGNING_STORE_PASSWORD || secrets.SIGNING_KEYSTORE_PASSWORD || secrets.RELEASE_KEYSTORE_PASSWORD || secrets.KEY_STORE_PASSWORD || secrets.STORE_PASSWORD }}
+          ALIAS: ${{ secrets.KEY_ALIAS || secrets.ANDROID_KEY_ALIAS || secrets.KEYSTORE_ALIAS || secrets.ANDROID_KEYSTORE_ALIAS || secrets.SIGNING_KEY_ALIAS || secrets.RELEASE_KEY_ALIAS || secrets.ALIAS }}
+          CLAVE: ${{ secrets.KEY_PASSWORD || secrets.ANDROID_KEY_PASSWORD || secrets.SIGNING_KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          falta=""
+          [ -n "$ALMACEN" ] || falta="$falta KEYSTORE_BASE64"
+          [ -n "$CLAVE_ALMACEN" ] || falta="$falta KEYSTORE_PASSWORD"
+          if [ -n "$falta" ]; then
+            echo "::error title=Faltan secrets de firma::No se encontró:$falta. Créalos en Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          printf '%s' "$ALMACEN" | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/firma.jks" || { echo "::error::El almacén de claves no es base64 válido"; exit 1; }
+          export CLAVE_ALMACEN
+          if ! lista=$(keytool -list -keystore "$RUNNER_TEMP/firma.jks" -storepass:env CLAVE_ALMACEN 2>&1); then
+            echo "::error::No se pudo abrir el almacén de claves: revisa la contraseña o el contenido"; exit 1
+          fi
+          # Sin alias en los secrets se usa la primera clave del almacén
+          [ -n "$ALIAS" ] || ALIAS=$(echo "$lista" | grep -m1 PrivateKeyEntry | cut -d, -f1)
+          echo "::add-mask::$ALIAS"
+          {
+            echo "FIRMA_ARCHIVO=$RUNNER_TEMP/firma.jks"
+            echo "FIRMA_CLAVE_ALMACEN=$CLAVE_ALMACEN"
+            echo "FIRMA_ALIAS=$ALIAS"
+            echo "FIRMA_CLAVE=${CLAVE:-$CLAVE_ALMACEN}"
+          } >> "$GITHUB_ENV"
+      - name: Compilar
+        working-directory: android
+        run: ./gradlew --no-daemon assembleRelease
+      - name: Comprobar firma y nombre
+        run: |
+          APK="FrMusculo$VERSION.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$APK"
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$APK"
+          echo "APK=$APK" >> "$GITHUB_ENV"
+      - name: Publicar release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git log -1 --format=%B | grep -vE '^(Co-Authored-By|Claude-Session):' > notas.md
+          gh release create "v$VERSION" "$APK" --target "$GITHUB_SHA" --title "FrMúsculos $VERSION" --notes-file notas.md --latest
+      - name: Borrar firma
+        if: always()
+        run: rm -f "$RUNNER_TEMP/firma.jks"

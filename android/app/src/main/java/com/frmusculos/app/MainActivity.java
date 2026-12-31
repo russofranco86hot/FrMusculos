@@ -148,6 +148,9 @@ public class MainActivity extends Activity {
 
     /** Funciones que usa la web (window.Nativo). */
     private class Nativo {
+        @JavascriptInterface public String version() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (PackageManager.NameNotFoundException e) { return ""; }
+        }
         @JavascriptInterface public void hablar(String t) { runOnUiThread(() -> { if (vozLista) voz.speak(t, TextToSpeech.QUEUE_FLUSH, null, "f"); }); }
         @JavascriptInterface public void callar() { runOnUiThread(() -> { if (vozLista) voz.stop(); }); }
         @JavascriptInterface public void despierta(boolean si) {
